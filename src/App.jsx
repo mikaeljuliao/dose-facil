@@ -29,27 +29,13 @@ import { getLocalDateString } from './utils/reminderEngine';
 import { generateDosesForDate, isSameMedication } from './utils/businessLogic';
 
 export default function App() {
+  const [medications, setMedications] = useState([]);
+  const [treatments, setTreatments] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [doses, setDoses] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(() => getLocalDateString());
+  const [activeTab, setActiveTab] = useState('inicio');
   const [isLoading, setIsLoading] = useState(true);
-
-  // After initial data load, hide loader
-  useEffect(() => {
-    setMedications(getStoredMedications());
-    setTreatments(getStoredTreatments());
-    setHistory(getStoredHistory());
-    setIsLoading(false);
-  }, []);
-  const futureDoses = useMemo(() => {
-    const result = [];
-    const baseDate = new Date();
-
-    for (let offset = 1; offset <= 6; offset += 1) {
-      const date = new Date(baseDate);
-      date.setDate(baseDate.getDate() + offset);
-      result.push(...generateDosesForDate(treatments, getLocalDateString(date)));
-    }
-
-    return result;
-  }, [treatments, selectedDate]);
 
   const [toast, setToast] = useState(null);
   const [isQuickReminderModalOpen, setIsQuickReminderModalOpen] = useState(false);
@@ -62,7 +48,21 @@ export default function App() {
     setMedications(getStoredMedications());
     setTreatments(getStoredTreatments());
     setHistory(getStoredHistory());
+    setIsLoading(false);
   }, []);
+
+  const futureDoses = useMemo(() => {
+    const result = [];
+    const baseDate = new Date();
+
+    for (let offset = 1; offset <= 6; offset += 1) {
+      const date = new Date(baseDate);
+      date.setDate(baseDate.getDate() + offset);
+      result.push(...generateDosesForDate(treatments, getLocalDateString(date)));
+    }
+
+    return result;
+  }, [treatments]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
