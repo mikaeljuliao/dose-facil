@@ -1,8 +1,9 @@
 import './globals.css'
+import './elder-friendly.css'
 
 export const metadata = {
-  title: 'LembreMed',
-  description: 'Organização e lembretes de medicamentos.',
+  title: 'Dose Fácil',
+  description: 'Organize seus medicamentos e acompanhe seus lembretes com mais facilidade.',
 }
 
 export default function RootLayout({ children }) {
