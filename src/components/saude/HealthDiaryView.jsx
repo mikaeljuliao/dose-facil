@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { getLocalDateString } from '../../utils/reminderEngine';
 
 const STORAGE_KEY = 'dosefacil_health_diary';
 
@@ -117,9 +118,13 @@ export default function HealthDiaryView() {
     saveStored(updated);
   };
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayEntries = entries.filter((e) => e.timestamp.startsWith(todayStr));
-  const historyEntries = entries.filter((e) => !e.timestamp.startsWith(todayStr));
+  const todayStr = getLocalDateString();
+  const todayEntries = entries.filter(
+    (entry) => getLocalDateString(new Date(entry.timestamp)) === todayStr
+  );
+  const historyEntries = entries.filter(
+    (entry) => getLocalDateString(new Date(entry.timestamp)) !== todayStr
+  );
 
   const selectedMetric = METRICS.find((m) => m.id === form.metricId);
 
@@ -222,6 +227,7 @@ export default function HealthDiaryView() {
                   key={m.id}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, metricId: m.id }))}
+                  aria-pressed={isActive}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -236,7 +242,7 @@ export default function HealthDiaryView() {
                     cursor: 'pointer',
                   }}
                 >
-                  <Icon style={{ width: '18px', height: '18px' }} />
+                  <Icon aria-hidden="true" style={{ width: '18px', height: '18px' }} />
                   {m.label}
                 </button>
               );
@@ -245,6 +251,7 @@ export default function HealthDiaryView() {
 
           <div style={{ marginBottom: '14px' }}>
             <label
+              htmlFor="health-measure-value"
               style={{
                 display: 'block',
                 fontSize: '14px',
@@ -256,6 +263,7 @@ export default function HealthDiaryView() {
               Valor ({selectedMetric?.unit})
             </label>
             <input
+              id="health-measure-value"
               type="text"
               inputMode="decimal"
               value={form.value}
@@ -282,6 +290,7 @@ export default function HealthDiaryView() {
           {form.metricId === 'glicemia' && (
             <div style={{ marginBottom: '14px' }}>
               <label
+                htmlFor="health-measure-context"
                 style={{
                   display: 'block',
                   fontSize: '14px',
@@ -293,6 +302,7 @@ export default function HealthDiaryView() {
                 Quando foi medida?
               </label>
               <select
+                id="health-measure-context"
                 value={form.context}
                 onChange={(e) => setForm((f) => ({ ...f, context: e.target.value }))}
                 style={{
@@ -318,6 +328,7 @@ export default function HealthDiaryView() {
 
           <div style={{ marginBottom: '18px' }}>
             <label
+              htmlFor="health-measure-note"
               style={{
                 display: 'block',
                 fontSize: '14px',
@@ -329,6 +340,7 @@ export default function HealthDiaryView() {
               Observação (opcional)
             </label>
             <input
+              id="health-measure-note"
               type="text"
               value={form.note}
               onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
@@ -489,6 +501,7 @@ export default function HealthDiaryView() {
                   <button
                     type="button"
                     onClick={() => handleDelete(entry.id)}
+                    aria-label={'Excluir registro de ' + entry.metricLabel + ' de hoje'}
                     style={{
                       background: 'transparent',
                       border: 'none',
