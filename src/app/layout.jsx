@@ -1,7 +1,7 @@
 import './globals.css'
 
 export const metadata = {
-  title: 'LembreMed',
+  title: 'DoseFácil',
   description: 'Organização e lembretes de medicamentos.',
 }
 

@@ -1,8 +1,8 @@
-# LembreMed
+# DoseFácil
 
 Aplicação web para organização de medicamentos e acompanhamento de cuidados de saúde, desenvolvida com foco em **simplicidade, acessibilidade e usabilidade**.
 
-O LembreMed permite cadastrar medicamentos, configurar lembretes de uso, acompanhar a próxima medicação e registrar medidas de saúde em uma interface pensada para reduzir a complexidade durante o uso.
+O DoseFácil permite cadastrar medicamentos, configurar lembretes de uso, acompanhar a próxima medicação e registrar medidas de saúde em uma interface pensada para reduzir a complexidade durante o uso.
 
 ## Funcionalidades
 
@@ -51,7 +51,7 @@ A aplicação foi estruturada para manter separadas:
 
 ## Documentação do produto
 
-- [Especificação funcional e regras de negócio](./docs/functional-specification.md)
+- [Requisitos funcionais e regras de negócio](./docs/functional-specification.md)
 - [Requisitos não funcionais](./docs/non-functional-requirements.md)
 
 ## Executar localmente
@@ -63,5 +63,5 @@ npm run dev
 
 ## Objetivo do projeto
 
-O LembreMed é um **projeto de portfólio e laboratório de desenvolvimento**, utilizado para aplicar conceitos de desenvolvimento frontend, arquitetura de componentes, regras de negócio, responsividade, acessibilidade e qualidade de código em uma aplicação completa.
+O DoseFácil é um **projeto de portfólio e laboratório de desenvolvimento**, utilizado para aplicar conceitos de desenvolvimento frontend, arquitetura de componentes, regras de negócio, responsividade, acessibilidade e qualidade de código em uma aplicação completa.
 

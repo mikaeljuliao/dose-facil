@@ -1,10 +1,10 @@
-# LembreMed — Requisitos Não Funcionais
+# DoseFácil — Requisitos Não Funcionais
 
 **Versão:** 1.0
 **Revisado em:** 06/12/2026
 **Status:** Baseline para produto, design e desenvolvimento
 
-Este documento define condições de qualidade para o LembreMed. Os critérios são requisitos de produto, não declarações de conformidade já alcançada. As funcionalidades e regras do domínio estão em [Especificação Funcional](./functional-specification.md).
+Este documento define condições de qualidade para o DoseFácil. Os critérios são requisitos de produto, não declarações de conformidade já alcançada. As funcionalidades e regras do domínio estão em [Requisitos Funcionais e Regras de Negócio](./functional-specification.md).
 
 ## 1. Requisitos
 
