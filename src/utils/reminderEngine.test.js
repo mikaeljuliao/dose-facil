@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildDailySummarySpeech,
   buildReminderSpeech,
   getReminderState,
   isDoseForActiveMedication,
@@ -121,6 +122,74 @@ describe('reminderEngine', () => {
       pending: 1,
       skipped: 0,
     });
+  });
+
+  it('speaks every active dose scheduled today with its current status', () => {
+    const referenceDate = new Date(2026, 8, 26, 9, 0, 0);
+    const medications = [
+      { id: 'm1', nome: 'Losartana' },
+      { id: 'm2', nome: 'Metformina' },
+    ];
+    const doses = [
+      {
+        id: 'taken',
+        medicationId: 'm1',
+        medicationNome: 'Losartana',
+        status: 'taken',
+        scheduledAt: new Date(2026, 8, 26, 8, 0, 0).toISOString(),
+      },
+      {
+        id: 'pending',
+        medicationId: 'm2',
+        medicationNome: 'Metformina',
+        status: 'pending',
+        scheduledAt: new Date(2026, 8, 26, 18, 0, 0).toISOString(),
+      },
+      {
+        id: 'tomorrow',
+        medicationId: 'm1',
+        medicationNome: 'Losartana',
+        status: 'pending',
+        scheduledAt: new Date(2026, 8, 27, 8, 0, 0).toISOString(),
+      },
+      {
+        id: 'removed',
+        medicationId: 'removed-medication',
+        medicationNome: 'Remédio removido',
+        status: 'pending',
+        scheduledAt: new Date(2026, 8, 26, 12, 0, 0).toISOString(),
+      },
+    ];
+
+    const speech = buildDailySummarySpeech(doses, medications, [], referenceDate);
+
+    expect(speech).toContain('2 doses programadas');
+    expect(speech).toContain('1 dose tomada, 1 dose pendente');
+    expect(speech).toContain('Losartana, 08:00, já tomada');
+    expect(speech).toContain('Metformina, 18:00, programada para mais tarde');
+    expect(speech).not.toContain('Remédio removido');
+    expect(speech).not.toContain('Amanhã');
+  });
+
+  it('speaks the next upcoming reminder when there are no doses today', () => {
+    const referenceDate = new Date(2026, 8, 26, 12, 0, 0);
+    const medications = [{ id: 'm1', nome: 'Losartana' }];
+    const futureDoses = [
+      {
+        id: 'tomorrow',
+        medicationId: 'm1',
+        medicationNome: 'Losartana',
+        status: 'pending',
+        scheduledAt: new Date(2026, 8, 27, 8, 0, 0).toISOString(),
+      },
+    ];
+
+    expect(
+      buildDailySummarySpeech([], medications, futureDoses, referenceDate)
+    ).toContain('O próximo lembrete é Losartana, Amanhã, às 08:00');
+    expect(buildDailySummarySpeech([], [], [], referenceDate)).toContain(
+      'Ainda não há remédios cadastrados'
+    );
   });
 
   it('keeps total, taken and pending counts from the same active dose set', async () => {
