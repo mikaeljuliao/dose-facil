@@ -49,6 +49,11 @@ A aplicação foi estruturada para manter separadas:
 - Código sem dependências desnecessárias
 - Persistência local sem necessidade de backend para o uso atual
 
+## Documentação do produto
+
+- [Especificação funcional e regras de negócio](./docs/functional-specification.md)
+- [Requisitos não funcionais](./docs/non-functional-requirements.md)
+
 ## Executar localmente
 
 ```bash
