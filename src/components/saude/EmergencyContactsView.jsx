@@ -9,7 +9,6 @@ import {
   Star,
   Edit2,
   X,
-  Check,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'dosefacil_emergency_contacts';
@@ -55,7 +54,7 @@ function saveStored(contacts) {
 }
 
 function normalizePhoneNumber(phone) {
-  return phone.replace(/\\D/g, '');
+  return phone.replace(/\D/g, '');
 }
 
 
@@ -158,8 +157,8 @@ export default function EmergencyContactsView() {
         >
           Ligar com 1 toque
         </h1>
-        <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', margin: 0 }}>
-          Médico, família e emergências sempre à mão.
+        <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.9)', margin: 0, lineHeight: 1.5 }}>
+          Se houver risco imediato, ligue 192 (SAMU). Toque em um número para abrir a ligação.
         </p>
       </div>
 
@@ -312,6 +311,7 @@ export default function EmergencyContactsView() {
                   key={t.id}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, tipo: t.id }))}
+                  aria-pressed={isActive}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -335,6 +335,7 @@ export default function EmergencyContactsView() {
 
           <div style={{ marginBottom: '14px' }}>
             <label
+              htmlFor="emergency-contact-name"
               style={{
                 display: 'block',
                 fontSize: '14px',
@@ -346,6 +347,7 @@ export default function EmergencyContactsView() {
               Nome
             </label>
             <input
+              id="emergency-contact-name"
               type="text"
               value={form.nome}
               onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
@@ -367,6 +369,7 @@ export default function EmergencyContactsView() {
 
           <div style={{ marginBottom: '14px' }}>
             <label
+              htmlFor="emergency-contact-phone"
               style={{
                 display: 'block',
                 fontSize: '14px',
@@ -378,6 +381,7 @@ export default function EmergencyContactsView() {
               Telefone
             </label>
             <input
+              id="emergency-contact-phone"
               type="tel"
               value={form.telefone}
               onChange={(e) => setForm((f) => ({ ...f, telefone: e.target.value }))}
@@ -399,6 +403,7 @@ export default function EmergencyContactsView() {
 
           <div style={{ marginBottom: '20px' }}>
             <label
+              htmlFor="emergency-contact-note"
               style={{
                 display: 'block',
                 fontSize: '14px',
@@ -410,6 +415,7 @@ export default function EmergencyContactsView() {
               Obs (opcional)
             </label>
             <input
+              id="emergency-contact-note"
               type="text"
               value={form.nota}
               onChange={(e) => setForm((f) => ({ ...f, nota: e.target.value }))}
@@ -562,6 +568,7 @@ export default function EmergencyContactsView() {
                   <button
                     type="button"
                     onClick={() => handleEdit(contact)}
+                    aria-label={'Editar contato ' + contact.nome}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -580,6 +587,7 @@ export default function EmergencyContactsView() {
                   <button
                     type="button"
                     onClick={() => handleDelete(contact.id)}
+                    aria-label={'Excluir contato ' + contact.nome}
                     style={{
                       display: 'flex',
                       alignItems: 'center',

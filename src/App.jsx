@@ -13,6 +13,7 @@ import AjudaView from './components/ajuda/AjudaView';
 
 import MedicationDetailModal from './components/medicamentos/MedicationDetailModal';
 import QuickReminderModal from './components/medicamentos/QuickReminderModal';
+import EmergencyContactsView from './components/saude/EmergencyContactsView';
 
 import {
   getStoredMedications,
@@ -28,9 +29,15 @@ import { getLocalDateString } from './utils/reminderEngine';
 import { generateDosesForDate, isSameMedication } from './utils/businessLogic';
 
 export default function App() {
+  const [medications, setMedications] = useState([]);
+  const [treatments, setTreatments] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [doses, setDoses] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(() => getLocalDateString());
+  const [activeTab, setActiveTab] = useState('inicio');
+  const [isLargeText, setIsLargeText] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // After initial data load, hide loader
   useEffect(() => {
     setMedications(getStoredMedications());
     setTreatments(getStoredTreatments());
@@ -39,7 +46,7 @@ export default function App() {
   }, []);
   const futureDoses = useMemo(() => {
     const result = [];
-    const baseDate = new Date();
+    const baseDate = new Date(selectedDate + 'T12:00:00');
 
     for (let offset = 1; offset <= 6; offset += 1) {
       const date = new Date(baseDate);
@@ -57,12 +64,6 @@ export default function App() {
   const [deleteRequest, setDeleteRequest] = useState(null);
 
   useEffect(() => {
-    setMedications(getStoredMedications());
-    setTreatments(getStoredTreatments());
-    setHistory(getStoredHistory());
-  }, []);
-
-  useEffect(() => {
     const intervalId = window.setInterval(() => {
       const today = getLocalDateString();
       setSelectedDate((currentDate) => currentDate === today ? currentDate : today);
@@ -78,6 +79,11 @@ export default function App() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
+  };
+
+  const handleOpenAddMedication = () => {
+    setSelectedDetailMed(null);
+    setIsQuickReminderModalOpen(true);
   };
 
   const handleQuickReminderSave = (treatmentData) => {
@@ -191,7 +197,7 @@ export default function App() {
       quantidadePorDose: medConfig?.quantidadePorDose || existingMedication?.quantidadePorDose || 1,
       validade: medConfig?.validade || existingMedication?.validade || '',
       dataInicio: treatmentData?.dataInicio || existingMedication?.dataInicio || '',
-      dataFim: treatmentData?.dataFim || existingMedication?.dataFim || '',
+      dataFim: treatmentData?.dataFim ?? existingMedication?.dataFim ?? '',
       finalidade: medConfig?.finalidade || existingMedication?.finalidade || treatmentData?.finalidade || '',
       orientacaoAlimentacao: medConfig?.orientacaoAlimentacao || existingMedication?.orientacaoAlimentacao || treatmentData?.orientacaoAlimentacao || 'sem_orientacao',
       observacoes: medConfig?.observacoes || existingMedication?.observacoes || treatmentData?.observacoes || '',
@@ -210,7 +216,7 @@ export default function App() {
       ? {
           ...existingTreatment,
           tipoUso: existingMedicationConfig?.tipoUso || medConfig?.tipoUso || existingTreatment.tipoUso || 'scheduled',
-          dataFim: treatmentData?.dataFim || existingTreatment.dataFim || '',
+          dataFim: treatmentData?.dataFim ?? existingTreatment.dataFim ?? '',
           finalidade: medConfig?.finalidade || existingTreatment.finalidade || treatmentData?.finalidade || '',
           orientacaoAlimentacao: medConfig?.orientacaoAlimentacao || existingTreatment.orientacaoAlimentacao || treatmentData?.orientacaoAlimentacao || 'sem_orientacao',
           observacoes: medConfig?.observacoes || existingTreatment.observacoes || treatmentData?.observacoes || '',
@@ -242,7 +248,7 @@ export default function App() {
                   intervaloHoras: medConfig?.intervaloHoras || medication.intervaloHoras || treatmentData?.intervaloHoras || null,
                   horarioInicial: medConfig?.horarioInicial || medication.horarioInicial || treatmentData?.horarioInicial || '',
                   dataInicio: treatmentData?.dataInicio || medication.dataInicio || '',
-                  dataFim: treatmentData?.dataFim || medication.dataFim || '',
+                  dataFim: treatmentData?.dataFim ?? medication.dataFim ?? '',
                 }
               : medication
           ),
@@ -274,7 +280,7 @@ export default function App() {
     const nextDoses = getStoredDoses(today);
     setDoses(nextDoses);
     setIsQuickReminderModalOpen(false);
-    setActiveTab('inicio');
+    setActiveTab('remedios');
     showToast(
       existingMedication
         ? medName + ' já estava cadastrado. Dados e horários atualizados.'
@@ -442,11 +448,41 @@ export default function App() {
     showToast('Lembrete adiado por ' + minutes + ' minutos.', 'info');
   };
 
+  const activeNavigationTab = activeTab === 'emergencia' ? 'saude' : activeTab;
+
   return (
-    <div className="min-h-screen text-slate-900 flex flex-col font-sans">
-      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7">
-        {activeTab === 'inicio' && (
+    <div className={`app-shell min-h-dvh bg-app-bg text-slate-900 flex flex-col font-sans${isLargeText ? ' large-text-mode' : ''}`}>
+      <a className="skip-link" href="#conteudo-principal">
+        Pular para o conteúdo principal
+      </a>
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onEmergency={() => setActiveTab('emergencia')}
+      />
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-7 ${
+          activeTab === 'saude' || activeTab === 'emergencia' ? 'health-theme' : ''
+        }`}
+      >
+        <div className="mb-5 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsLargeText((current) => !current)}
+            aria-pressed={isLargeText}
+            className="readability-toggle"
+          >
+            <span aria-hidden="true">A+</span>
+            {isLargeText ? 'Texto normal' : 'Aumentar texto'}
+          </button>
+        </div>
+        {isLoading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center" role="status" aria-live="polite">
+            <p className="text-lg font-bold text-slate-800">Carregando seus lembretes...</p>
+          </div>
+        ) : activeTab === 'inicio' ? (
           <InicioView
             doses={doses}
             futureDoses={futureDoses}
@@ -456,27 +492,28 @@ export default function App() {
             onUpdateDose={handleUpdateDose}
             onSnoozeDose={handleSnoozeDose}
             onNavigate={setActiveTab}
+            onOpenAddMedication={handleOpenAddMedication}
           />
-        )}
-        {activeTab === 'remedios' && (
+        ) : activeTab === 'remedios' ? (
           <RemediosView
             medications={medications}
             history={history}
-            onOpenAdd={() => {
-              setSelectedDetailMed(null);
-              setIsQuickReminderModalOpen(true);
-            }}
+            onOpenAdd={handleOpenAddMedication}
             onDelete={handleDeleteMedication}
             onViewDetails={(medication) => {
               setSelectedDetailMed(medication);
               setIsDetailMedOpen(true);
             }}
           />
+        ) : activeTab === 'saude' ? (
+          <SaudeView />
+        ) : activeTab === 'emergencia' ? (
+          <EmergencyContactsView />
+        ) : (
+          <AjudaView />
         )}
-        {activeTab === 'saude' && <SaudeView />}
-        {activeTab === 'ajuda' && <AjudaView />}
       </main>
-      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <BottomNav activeTab={activeNavigationTab} setActiveTab={setActiveTab} />
       <Toast toast={toast} onClose={() => setToast(null)} />
       <MedicationDetailModal
         isOpen={isDetailMedOpen}
