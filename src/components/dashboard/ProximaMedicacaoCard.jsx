@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +49,7 @@ export default function ProximaMedicacaoCard({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [selectedDoseId, setSelectedDoseId] = useState(null);
+  const [confirmingDoseId, setConfirmingDoseId] = useState(null);
   const audioContextRef = useRef(null);
   const alarmIntervalRef = useRef(null);
   const announcedAlarmRef = useRef(null);
@@ -89,6 +91,10 @@ export default function ProximaMedicacaoCard({
   const selectedDose = selectedTodayDose;
   const nextFutureReminder =
     todayPendingDoses.length === 0 ? nearestFutureDose : null;
+  const asNeededMedications = useMemo(
+    () => medications.filter((medication) => medication.tipoUso === 'as_needed'),
+    [medications]
+  );
 
 
   useEffect(() => {
@@ -118,15 +124,21 @@ export default function ProximaMedicacaoCard({
     () => todayPendingDoses.find((dose) => dose.isDue) || null,
     [todayPendingDoses]
   );
+  const dueDoseRef = useRef(dueDose);
 
   useEffect(() => {
-    if (!dueDose || dueDose.alarmMuted) {
+    dueDoseRef.current = dueDose;
+  }, [dueDose]);
+
+  useEffect(() => {
+    const activeDose = dueDoseRef.current;
+    if (!activeDose || activeDose.alarmMuted) {
       if (alarmIntervalRef.current) {
         window.clearInterval(alarmIntervalRef.current);
         alarmIntervalRef.current = null;
       }
 
-      if (!dueDose) {
+      if (!activeDose) {
         stopSpeaking();
       }
 
@@ -161,9 +173,9 @@ export default function ProximaMedicacaoCard({
       }, 2500);
     }
 
-    if (announcedAlarmRef.current !== dueDose.id) {
-      speakText(buildReminderSpeech(dueDose, new Date()));
-      announcedAlarmRef.current = dueDose.id;
+    if (announcedAlarmRef.current !== activeDose.id) {
+      speakText(buildReminderSpeech(activeDose, new Date()));
+      announcedAlarmRef.current = activeDose.id;
     }
 
     return () => {
@@ -197,7 +209,7 @@ export default function ProximaMedicacaoCard({
     stopSpeaking();
   };
 
-  const handleTake = () => {
+  const handleConfirmTake = () => {
     if (!selectedDose) return;
 
     stopAlarmSound();
@@ -209,6 +221,12 @@ export default function ProximaMedicacaoCard({
 
     onToggleDoseStatus(selectedDose.id, 'taken');
     setSelectedDoseId(nextDose?.id || null);
+    setConfirmingDoseId(null);
+  };
+
+  const handleRequestTake = () => {
+    if (!selectedDose) return;
+    setConfirmingDoseId(selectedDose.id);
   };
 
   const handleMute = () => {
@@ -270,32 +288,43 @@ export default function ProximaMedicacaoCard({
   if (!selectedDose) {
     const takenCount = activeTodayDoses.filter((dose) => dose.status === 'taken').length;
     const skippedCount = activeTodayDoses.filter((dose) => dose.status === 'skipped').length;
+    const hasNoDosesToday = activeTodayDoses.length === 0;
     const allTaken =
       activeTodayDoses.length > 0 &&
       takenCount === activeTodayDoses.length;
 
     return (
       <section className="space-y-4">
-        <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-7">
+        <div className={`rounded-3xl border p-7 ${hasNoDosesToday ? 'border-blue-200 bg-blue-50' : 'border-emerald-200 bg-emerald-50'}`}>
           <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
-              <Check className="h-8 w-8" strokeWidth={3} />
+            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm ${hasNoDosesToday ? 'text-blue-700' : 'text-emerald-600'}`}>
+              {hasNoDosesToday
+                ? <CalendarDays className="h-7 w-7" aria-hidden="true" />
+                : <Check className="h-8 w-8" strokeWidth={3} />}
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
-                Hoje
+              <p className={`text-xs font-black uppercase tracking-wider ${hasNoDosesToday ? 'text-blue-700' : 'text-emerald-700'}`}>
+                {hasNoDosesToday ? 'Agenda de hoje' : 'Hoje'}
               </p>
               <h2 className="mt-1 text-2xl font-black text-slate-900">
                 {allTaken
                   ? 'Todas as doses de hoje foram registradas'
-                  : 'Não há mais doses pendentes hoje'}
+                  : hasNoDosesToday
+                    ? 'Nenhum horário para hoje'
+                    : 'Não há doses para registrar agora'}
               </h2>
               <p className="mt-2 text-base font-semibold leading-6 text-slate-600">
                 {allTaken
                   ? takenCount + ' de ' + activeTodayDoses.length + ' doses registradas.'
                   : skippedCount > 0
                     ? skippedCount + ' dose' + (skippedCount === 1 ? '' : 's') + ' marcada' + (skippedCount === 1 ? '' : 's') + ' como não tomada.'
-                    : 'Você não tem mais doses pendentes neste dia.'}
+                    : hasNoDosesToday
+                      ? nextFutureReminder
+                        ? 'O próximo lembrete está programado para ' + getCalendarLabel(nextFutureReminder.target, now).toLowerCase() + ', às ' + formatClockTime(nextFutureReminder.target) + '.'
+                        : asNeededMedications.length > 0
+                          ? 'Seus remédios sem alarme fixo aparecem logo abaixo.'
+                          : 'Não há lembretes programados para hoje.'
+                      : 'Não há outra dose pendente neste momento.'}
               </p>
             </div>
           </div>
@@ -332,6 +361,35 @@ export default function ProximaMedicacaoCard({
           </div>
         )}
 
+        {asNeededMedications.length > 0 && (
+          <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5">
+            <h2 className="text-lg font-black text-amber-950">
+              Remédios sem alarme fixo
+            </h2>
+            <p className="mt-1 text-sm font-semibold text-amber-900">
+              Para usar conforme a orientação que você recebeu.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {asNeededMedications.map((medication) => (
+                <li
+                  key={medication.id}
+                  className="rounded-2xl border border-amber-200 bg-white px-4 py-3"
+                >
+                  <p className="font-black text-slate-900">{medication.nome}</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-600">
+                    {medication.dosagem || 'Dose cadastrada'} · Quando precisar
+                  </p>
+                  {medication.condicaoUso && (
+                    <p className="mt-1 text-sm font-semibold text-slate-600">
+                      Orientação: {medication.condicaoUso}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
       </section>
     );
   }
@@ -345,16 +403,19 @@ export default function ProximaMedicacaoCard({
 
   const handlePreviousDose = () => {
     if (!hasPreviousDose) return;
+    setConfirmingDoseId(null);
     setSelectedDoseId(todayPendingDoses[selectedDoseIndex - 1].id);
   };
 
   const handleNextDose = () => {
     if (!hasNextDose) return;
+    setConfirmingDoseId(null);
     setSelectedDoseId(todayPendingDoses[selectedDoseIndex + 1].id);
   };
 
   const handleReturnToNearestDose = () => {
     if (!todayPendingDoses[0]) return;
+    setConfirmingDoseId(null);
     setSelectedDoseId(todayPendingDoses[0].id);
   };
 
@@ -464,7 +525,7 @@ export default function ProximaMedicacaoCard({
                 </button>
 
                 <div className="min-w-0 text-center">
-                  <p className="text-xs font-black uppercase tracking-wider text-white/65">
+                  <p className="text-xs font-black uppercase tracking-wider text-white">
                     Doses pendentes hoje
                   </p>
                   <p className="mt-0.5 text-sm font-black text-white">
@@ -511,14 +572,47 @@ export default function ProximaMedicacaoCard({
           )}
 
           <div className="mt-6 grid gap-3">
-            <button
-              type="button"
-              onClick={handleTake}
-              className="flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-xl font-black text-blue-700 shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50"
-            >
-              <Check className="h-6 w-6" strokeWidth={3} />
-              JÁ TOMEI
-            </button>
+            {confirmingDoseId === selectedDose.id ? (
+              <div
+                className="space-y-3 rounded-2xl bg-white p-4 text-slate-900"
+                role="group"
+                aria-label="Confirmar registro da dose"
+              >
+                <p className="text-lg font-black">
+                  Você confirma que já tomou {selectedDose.dosagem} de {selectedDose.medicationNome}?
+                </p>
+                {!selectedDose.isDue && (
+                  <p className="text-sm font-semibold text-amber-800">
+                    O horário cadastrado ainda não chegou. Registre somente se já tomou esta dose.
+                  </p>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmTake}
+                    className="min-h-12 rounded-xl bg-emerald-700 px-4 py-3 text-base font-black text-white hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-200"
+                  >
+                    Sim, registrar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDoseId(null)}
+                    className="min-h-12 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-black text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200"
+                  >
+                    Voltar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRequestTake}
+                className="flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-xl font-black text-blue-700 shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50"
+              >
+                <Check className="h-6 w-6" strokeWidth={3} />
+                Registrar como tomada
+              </button>
+            )}
 
             {selectedDose.isDue && (
               <div className="grid grid-cols-2 gap-3">
