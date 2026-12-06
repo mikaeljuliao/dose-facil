@@ -4,89 +4,6 @@ import Modal from '../common/Modal';
 import { buildMedicationTreatment, isSameMedication } from '../../utils/businessLogic';
 import { formatClockTime, getCalendarLabel, resolveNextScheduledAt } from '../../utils/reminderEngine';
 
-const COMMON_MEDICATIONS = [
-  { nome: 'Losartana 50mg', categoria: 'Pressão' },
-  { nome: 'Losartana 25mg', categoria: 'Pressão' },
-  { nome: 'Enalapril 10mg', categoria: 'Pressão' },
-  { nome: 'Anlodipino 5mg', categoria: 'Pressão' },
-  { nome: 'Atenolol 50mg', categoria: 'Coração' },
-  { nome: 'Metoprolol 50mg', categoria: 'Coração' },
-  { nome: 'Furosemida 40mg', categoria: 'Diurético' },
-  { nome: 'Hidroclorotiazida 25mg', categoria: 'Diurético' },
-  { nome: 'Sinvastatina 20mg', categoria: 'Colesterol' },
-  { nome: 'Metformina 500mg', categoria: 'Diabetes' },
-  { nome: 'Paracetamol 500mg', categoria: 'Dor' },
-  { nome: 'Ibuprofeno 400mg', categoria: 'Dor' },
-  { nome: 'Dipirona 500mg', categoria: 'Dor' },
-  { nome: 'Omeprazol 20mg', categoria: 'Estômago' },
-  { nome: 'Pantoprazol 40mg', categoria: 'Estômago' },
-  { nome: 'Levotiroxina 50mcg', categoria: 'Tireoide' },
-  { nome: 'Sertralina 50mg', categoria: 'Saúde mental' },
-  { nome: 'Vitamina D 1000 UI', categoria: 'Vitaminas' },
-  { nome: 'AAS 100mg', categoria: 'Coração' },
-  { nome: 'Atorvastatina 20mg', categoria: 'Colesterol' },
-  { nome: 'Rosuvastatina 10mg', categoria: 'Colesterol' },
-  { nome: 'Clopidogrel 75mg', categoria: 'Coração' },
-  { nome: 'Rivaroxabana 20mg', categoria: 'Anticoagulante' },
-  { nome: 'Apixabana 5mg', categoria: 'Anticoagulante' },
-  { nome: 'Gliclazida 30mg', categoria: 'Diabetes' },
-  { nome: 'Glibenclamida 5mg', categoria: 'Diabetes' },
-  { nome: 'Insulina NPH', categoria: 'Diabetes' },
-  { nome: 'Amoxicilina 500mg', categoria: 'Antibiótico' },
-  { nome: 'Azitromicina 500mg', categoria: 'Antibiótico' },
-  { nome: 'Cefalexina 500mg', categoria: 'Antibiótico' },
-  { nome: 'Prednisona 20mg', categoria: 'Anti-inflamatório' },
-  { nome: 'Dexametasona 4mg', categoria: 'Anti-inflamatório' },
-  { nome: 'Cetirizina 10mg', categoria: 'Alergia' },
-  { nome: 'Loratadina 10mg', categoria: 'Alergia' },
-  { nome: 'Salbutamol 100mcg', categoria: 'Respiratório' },
-  { nome: 'Budesonida 200mcg', categoria: 'Respiratório' },
-  { nome: 'Metoclopramida 10mg', categoria: 'Náusea' },
-  { nome: 'Domperidona 10mg', categoria: 'Náusea' },
-  { nome: 'Lactulose', categoria: 'Intestino' },
-  { nome: 'Valsartana 80mg', categoria: 'Pressão' },
-  { nome: 'Valsartana 160mg', categoria: 'Pressão' },
-  { nome: 'Telmisartana 40mg', categoria: 'Pressão' },
-  { nome: 'Carvedilol 6,25mg', categoria: 'Coração' },
-  { nome: 'Carvedilol 12,5mg', categoria: 'Coração' },
-  { nome: 'Bisoprolol 5mg', categoria: 'Coração' },
-  { nome: 'Espironolactona 25mg', categoria: 'Diurético' },
-  { nome: 'Indapamida 1,5mg', categoria: 'Pressão' },
-  { nome: 'Dapagliflozina 10mg', categoria: 'Diabetes' },
-  { nome: 'Empagliflozina 10mg', categoria: 'Diabetes' },
-  { nome: 'Sitagliptina 100mg', categoria: 'Diabetes' },
-  { nome: 'Levotiroxina 25mcg', categoria: 'Tireoide' },
-  { nome: 'Levotiroxina 75mcg', categoria: 'Tireoide' },
-  { nome: 'Levotiroxina 100mcg', categoria: 'Tireoide' },
-  { nome: 'Escitalopram 10mg', categoria: 'Saúde mental' },
-  { nome: 'Fluoxetina 20mg', categoria: 'Saúde mental' },
-  { nome: 'Amitriptilina 25mg', categoria: 'Saúde mental' },
-  { nome: 'Clonazepam 0,5mg', categoria: 'Saúde mental' },
-  { nome: 'Pregabalina 75mg', categoria: 'Dor' },
-  { nome: 'Gabapentina 300mg', categoria: 'Dor' },
-  { nome: 'Naproxeno 500mg', categoria: 'Dor' },
-  { nome: 'Tramadol 50mg', categoria: 'Dor' },
-  { nome: 'Codeína 30mg', categoria: 'Dor' },
-  { nome: 'Diclofenaco 50mg', categoria: 'Dor' },
-  { nome: 'Ondansetrona 8mg', categoria: 'Náusea' },
-  { nome: 'Simeticona 40mg', categoria: 'Estômago' },
-  { nome: 'Famotidina 20mg', categoria: 'Estômago' },
-  { nome: 'Alendronato 70mg', categoria: 'Ossos' },
-  { nome: 'Carbonato de cálcio 500mg', categoria: 'Suplementos' },
-  { nome: 'Sulfato ferroso 40mg', categoria: 'Suplementos' },
-  { nome: 'Ácido fólico 5mg', categoria: 'Vitaminas' },
-  { nome: 'Vitamina B12', categoria: 'Vitaminas' },
-  { nome: 'Varfarina 5mg', categoria: 'Anticoagulante' },
-  { nome: 'Amoxicilina + clavulanato', categoria: 'Antibiótico' },
-  { nome: 'Levofloxacino 500mg', categoria: 'Antibiótico' },
-  { nome: 'Clindamicina 300mg', categoria: 'Antibiótico' },
-  { nome: 'Mometasona', categoria: 'Alergia' },
-  { nome: 'Prednisolona', categoria: 'Anti-inflamatório' },
-  { nome: 'Tiotrópio 18mcg', categoria: 'Respiratório' },
-  { nome: 'Formoterol + budesonida', categoria: 'Respiratório' },
-  { nome: 'Acetilcisteína 600mg', categoria: 'Respiratório' },
-];
-
 const PRESENTATIONS = [
   ['Comprimido', 'comprimido'],
   ['Cápsula', 'cápsula'],
@@ -118,6 +35,12 @@ const MEAL_OPTIONS = [
 ];
 
 const ROUTES = ['Oral', 'Tópica', 'Nasal', 'Inalatória', 'Ocular', 'Auricular', 'Outra'];
+const STEP_TITLES = [
+  'Nome do remédio',
+  'Forma e dose',
+  'Horários do lembrete',
+  'Confira o cadastro',
+];
 
 function formatDose(quantity, unit) {
   return String(quantity) + ' ' + unit;
@@ -132,18 +55,18 @@ export default function QuickReminderModal({
   isEditing = false,
 }) {
   const [nome, setNome] = useState('');
-  const [apresentacao, setApresentacao] = useState('Comprimido');
-  const [quantidade, setQuantidade] = useState(1);
-  const [unidadeDose, setUnidadeDose] = useState('comprimido');
-  const [tipoUso, setTipoUso] = useState('scheduled');
-  const [horarios, setHorarios] = useState(['08:00']);
+  const [apresentacao, setApresentacao] = useState('');
+  const [quantidade, setQuantidade] = useState('');
+  const [unidadeDose, setUnidadeDose] = useState('');
+  const [tipoUso, setTipoUso] = useState('');
+  const [horarios, setHorarios] = useState(['']);
   const [intervaloHoras, setIntervaloHoras] = useState('');
-  const [horarioInicial, setHorarioInicial] = useState('08:00');
+  const [horarioInicial, setHorarioInicial] = useState('');
   const [dataFim, setDataFim] = useState('');
   const [orientacaoAlimentacao, setOrientacaoAlimentacao] = useState('sem_orientacao');
   const [principioAtivo, setPrincipioAtivo] = useState('');
   const [concentracao, setConcentracao] = useState('');
-  const [viaAdministracao, setViaAdministracao] = useState('Oral');
+  const [viaAdministracao, setViaAdministracao] = useState('');
   const [finalidade, setFinalidade] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [intervaloMinimoHoras, setIntervaloMinimoHoras] = useState('');
@@ -151,9 +74,10 @@ export default function QuickReminderModal({
   const [condicaoUso, setCondicaoUso] = useState('');
   const [validade, setValidade] = useState('');
   const [showDetails, setShowDetails] = useState(false);
+  const [step, setStep] = useState(1);
 
   const suggestions = useMemo(() => {
-    const existing = (existingMedications || [])
+    return (existingMedications || [])
       .map((medication) => ({
         nome: String(medication?.nome || '').trim(),
         categoria: 'Meus remédios',
@@ -161,8 +85,6 @@ export default function QuickReminderModal({
         medication,
       }))
       .filter((item) => item.nome);
-    const existingNames = new Set(existing.map((item) => item.nome.toLowerCase()));
-    return [...existing, ...COMMON_MEDICATIONS.filter((item) => !existingNames.has(item.nome.toLowerCase()))];
   }, [existingMedications]);
 
   const filteredSuggestions = useMemo(() => {
@@ -187,19 +109,20 @@ export default function QuickReminderModal({
   }, [nome, suggestions]);
 
   const reset = () => {
+    setStep(1);
     setNome('');
-    setApresentacao('Comprimido');
-    setQuantidade(1);
-    setUnidadeDose('comprimido');
-    setTipoUso('scheduled');
-    setHorarios(['08:00']);
+    setApresentacao('');
+    setQuantidade('');
+    setUnidadeDose('');
+    setTipoUso('');
+    setHorarios(['']);
     setIntervaloHoras('');
-    setHorarioInicial('08:00');
+    setHorarioInicial('');
     setDataFim('');
     setOrientacaoAlimentacao('sem_orientacao');
     setPrincipioAtivo('');
     setConcentracao('');
-    setViaAdministracao('Oral');
+    setViaAdministracao('');
     setFinalidade('');
     setObservacoes('');
     setIntervaloMinimoHoras('');
@@ -210,8 +133,10 @@ export default function QuickReminderModal({
   };
 
   React.useEffect(() => {
-    if (isOpen && initialMedication) handleSuggestionSelect({ nome: initialMedication.nome, medication: initialMedication });
-    if (isOpen && !initialMedication) reset();
+    if (!isOpen) return;
+    setStep(1);
+    if (initialMedication) handleSuggestionSelect({ nome: initialMedication.nome, medication: initialMedication });
+    if (!initialMedication) reset();
   }, [isOpen, initialMedication]);
 
   const handleClose = () => {
@@ -224,14 +149,14 @@ export default function QuickReminderModal({
     if (!item.medication) return;
 
     const medication = item.medication;
-    setApresentacao(medication.apresentacao || 'Comprimido');
-    setQuantidade(medication.quantidadePorDose || 1);
-    setUnidadeDose(medication.unidadeDose || 'unidade');
-    setTipoUso(medication.tipoUso || 'scheduled');
+    setApresentacao(medication.apresentacao || '');
+    setQuantidade(medication.quantidadePorDose || '');
+    setUnidadeDose(medication.unidadeDose || '');
+    setTipoUso(medication.tipoUso || '');
     setOrientacaoAlimentacao(medication.orientacaoAlimentacao || 'sem_orientacao');
     setPrincipioAtivo(medication.principioAtivo || '');
     setConcentracao(medication.concentracao || '');
-    setViaAdministracao(medication.viaAdministracao || 'Oral');
+    setViaAdministracao(medication.viaAdministracao || '');
     setFinalidade(medication.finalidade || '');
     setObservacoes(medication.observacoes || '');
     setValidade(medication.validade || '');
@@ -240,8 +165,8 @@ export default function QuickReminderModal({
     setLimiteDosesDia(medication.limiteDosesDia || '');
     setCondicaoUso(medication.condicaoUso || '');
     setIntervaloHoras(medication.intervaloHoras || '');
-    setHorarioInicial(medication.horarioInicial || medication.horarios?.[0] || '08:00');
-    setHorarios(Array.isArray(medication.horarios) && medication.horarios.length ? medication.horarios : ['08:00']);
+    setHorarioInicial(medication.horarioInicial || medication.horarios?.[0] || '');
+    setHorarios(Array.isArray(medication.horarios) && medication.horarios.length ? medication.horarios : ['']);
   };
 
   const handlePresentationChange = (value) => {
@@ -265,12 +190,8 @@ export default function QuickReminderModal({
   };
 
   const addHorario = () => {
-    if (horarios.length >= 4) return;
-    const last = horarios[horarios.length - 1] || '08:00';
-    const date = new Date('2020-01-01T' + last + ':00');
-    date.setHours(date.getHours() + 4);
-    const next = String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
-    setHorarios((current) => [...current, next]);
+    if (horarios.length >= 4 || !horarios[horarios.length - 1]) return;
+    setHorarios((current) => [...current, '']);
   };
 
   const removeHorario = (index) => {
@@ -293,14 +214,44 @@ export default function QuickReminderModal({
     })
   );
 
+  const isIntervalValid =
+    Number.isInteger(Number(intervaloHoras)) &&
+    Number(intervaloHoras) >= 1 &&
+    Number(intervaloHoras) <= 24;
+  const areAsNeededLimitsValid =
+    Number.isInteger(Number(intervaloMinimoHoras)) &&
+    Number(intervaloMinimoHoras) > 0 &&
+    Number.isInteger(Number(limiteDosesDia)) &&
+    Number(limiteDosesDia) > 0;
+  const areScheduledTimesValid = horarios.length > 0 && horarios.every(Boolean);
   const isReady = Boolean(
     nome.trim() &&
+      apresentacao &&
+      unidadeDose &&
+      viaAdministracao &&
+      Number.isFinite(Number(quantidade)) &&
       Number(quantidade) > 0 &&
-      (tipoUso === 'scheduled' ||
-        (tipoUso === 'interval' && Number(intervaloHoras) > 0 && horarioInicial) ||
-        (tipoUso === 'as_needed' && Number(intervaloMinimoHoras) > 0 && Number(limiteDosesDia) > 0 && condicaoUso.trim())) &&
-      (tipoUso !== 'scheduled' || horarios.every(Boolean))
+      ((tipoUso === 'scheduled' && areScheduledTimesValid) ||
+        (tipoUso === 'interval' && isIntervalValid && horarioInicial) ||
+        (tipoUso === 'as_needed' && areAsNeededLimitsValid && condicaoUso.trim()))
   );
+  const isStepReady = step === 1
+    ? Boolean(nome.trim())
+    : step === 2
+      ? Boolean(
+          apresentacao &&
+          unidadeDose &&
+          viaAdministracao &&
+          Number.isFinite(Number(quantidade)) &&
+          Number(quantidade) > 0
+        )
+      : step === 3
+        ? Boolean(
+            (tipoUso === 'scheduled' && areScheduledTimesValid) ||
+            (tipoUso === 'interval' && isIntervalValid && horarioInicial) ||
+            (tipoUso === 'as_needed' && areAsNeededLimitsValid && condicaoUso.trim())
+          )
+        : isReady;
 
   const handleSave = () => {
     if (!isReady) return;
@@ -334,9 +285,21 @@ export default function QuickReminderModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={isEditing ? "Editar remédio" : "Adicionar remédio"}>
       <div className="space-y-5">
+        <div>
+          <p className="text-sm font-black text-blue-800" aria-live="polite">
+            Etapa {step} de 4: {STEP_TITLES[step - 1]}
+          </p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-blue-700 transition-[width]"
+              style={{ width: `${(step / STEP_TITLES.length) * 100}%` }}
+            />
+          </div>
+        </div>
+        {step === 1 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-4">
-            <p className="text-xs font-black uppercase tracking-wider text-blue-600">1. Identificação</p>
+            <p className="text-xs font-black uppercase tracking-wider text-blue-600">Nome do remédio</p>
             <label htmlFor="nome-remedio" className="mt-1 block text-lg font-black text-slate-900">
             Qual remédio você quer cadastrar?
             </label>
@@ -345,6 +308,9 @@ export default function QuickReminderModal({
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
             <input id="nome-remedio" type="text" value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Digite o nome do remédio" autoFocus className="min-h-14 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 pl-12 pr-4 text-lg font-bold text-slate-900 outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100" />
           </div>
+          <p className="mt-2 text-sm font-semibold leading-5 text-slate-600">
+            Copie o nome da embalagem ou receita. O DoseFácil não escolhe nem recomenda remédios.
+          </p>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {filteredSuggestions.map((item, index) => {
               const selected = nome.trim().toLowerCase() === item.nome.toLowerCase();
@@ -362,9 +328,11 @@ export default function QuickReminderModal({
             })}
           </div>
         </section>
+        )}
 
+        {step === 2 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs font-black uppercase tracking-wider text-blue-600">2. Forma e dose</p>
+          <p className="text-xs font-black uppercase tracking-wider text-blue-600">Forma e dose</p>
           <p className="mt-1 mb-4 text-lg font-black text-slate-900">Como você usa este remédio?</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {PRESENTATIONS.map(([label]) => (
@@ -375,24 +343,27 @@ export default function QuickReminderModal({
             <div>
               <label htmlFor="quantidade-dose" className="mb-2 block text-sm font-black text-slate-700">Quantidade por vez</label>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setQuantidade((value) => Math.max(0.5, Number((Number(value) - 0.5).toFixed(1))))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-slate-200 bg-white text-slate-700"><Minus className="h-5 w-5" /></button>
-                <input id="quantidade-dose" type="number" min="0.5" step="0.5" value={quantidade} onChange={(event) => setQuantidade(event.target.value)} className="min-h-12 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center text-xl font-black text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
-                <button type="button" onClick={() => setQuantidade((value) => Number((Number(value) + 0.5).toFixed(1)))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plus className="h-5 w-5" /></button>
+                <button type="button" onClick={() => setQuantidade((value) => value === '' ? '' : Math.max(0.5, Number((Number(value) - 0.5).toFixed(1))))} disabled={!quantidade} aria-label="Diminuir quantidade" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-slate-200 bg-white text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"><Minus className="h-5 w-5" aria-hidden="true" /></button>
+                <input id="quantidade-dose" type="number" min="0.5" step="0.5" value={quantidade} onChange={(event) => setQuantidade(event.target.value)} placeholder="Ex.: 1" className="min-h-12 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center text-xl font-black text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
+                <button type="button" onClick={() => setQuantidade((value) => Number((Number(value) + 0.5).toFixed(1)))} aria-label="Aumentar quantidade" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plus className="h-5 w-5" aria-hidden="true" /></button>
               </div>
             </div>
             <div>
               <label htmlFor="unidade-dose" className="mb-2 block text-sm font-black text-slate-700">Unidade</label>
-              <select id="unidade-dose" value={unidadeDose} onChange={(event) => setUnidadeDose(event.target.value)} className="min-h-12 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-base font-black text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
-                {(UNITS_BY_PRESENTATION[apresentacao] || ['unidade']).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+              <select id="unidade-dose" value={unidadeDose} onChange={(event) => setUnidadeDose(event.target.value)} disabled={!apresentacao} className="min-h-12 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-base font-black text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:text-slate-400">
+                <option value="" disabled>Escolha a forma primeiro</option>
+                {(UNITS_BY_PRESENTATION[apresentacao] || []).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
               </select>
             </div>
           </div>
-          <p className="mt-2 text-sm font-semibold text-slate-500">Exemplo: 1 comprimido, 20 gotas, 5 mL ou 2 jatos.</p>
+          <p className="mt-2 text-sm font-semibold text-slate-500">Confira a quantidade e a unidade na sua receita ou embalagem.</p>
         </section>
+        )}
 
+        {step === 3 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs font-black uppercase tracking-wider text-blue-600">3. Lembrete</p>
-          <p className="mt-1 mb-4 text-lg font-black text-slate-900">Quando você precisa usar?</p>
+          <p className="text-xs font-black uppercase tracking-wider text-blue-600">Horários do lembrete</p>
+          <p className="mt-1 mb-4 text-lg font-black text-slate-900">Quando deve tocar o lembrete?</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <button type="button" onClick={() => setTipoUso('scheduled')} className={tipoUso === 'scheduled' ? 'min-h-16 rounded-2xl border-2 border-blue-600 bg-blue-50 px-4 text-left' : 'min-h-16 rounded-2xl border-2 border-slate-200 bg-white px-4 text-left'} aria-pressed={tipoUso === 'scheduled'}>
               <span className="block text-base font-black text-slate-900">Horários fixos</span>
@@ -407,6 +378,9 @@ export default function QuickReminderModal({
               <span className="mt-1 block text-xs font-semibold text-slate-500">Sem alarme fixo</span>
             </button>
           </div>
+          <p className="mt-3 text-sm font-semibold leading-5 text-slate-600">
+            Escolha a opção que corresponde à orientação recebida. O aplicativo não define dose nem horário.
+          </p>
   
         {tipoUso === 'interval' && (
           <div className="mt-4 space-y-4 rounded-2xl border-2 border-blue-100 bg-blue-50/60 p-4 sm:p-5">
@@ -435,7 +409,7 @@ export default function QuickReminderModal({
                 <p className="text-base font-black text-slate-900">Horários dos lembretes</p>
                 <p className="mt-1 text-sm font-semibold text-slate-500">Escolha os horários conforme a orientação que você recebeu.</p>
               </div>
-              {horarios.length < 4 && <button type="button" onClick={addHorario} className="min-h-11 w-full shrink-0 rounded-xl bg-white px-3 text-sm font-black text-blue-700 shadow-sm sm:w-auto">Adicionar horário</button>}
+              {horarios.length < 4 && <button type="button" onClick={addHorario} disabled={!horarios[horarios.length - 1]} className="min-h-11 w-full shrink-0 rounded-xl bg-white px-3 text-sm font-black text-blue-700 shadow-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Adicionar horário</button>}
             </div>
             <div className="mt-4 space-y-3">
               {horarios.map((horario, index) => (
@@ -452,14 +426,6 @@ export default function QuickReminderModal({
               <p className="text-xs font-black uppercase tracking-wider text-blue-500">Primeiro lembrete</p>
               <p className="mt-1 text-lg font-black text-blue-800">{getCalendarLabel(previewTarget, new Date())}, às {formatClockTime(previewTarget)}</p>
             </div>}
-            <div className="mt-4">
-              <label htmlFor="data-fim" className="mb-2 block text-sm font-black text-slate-700">Até quando?</label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => setDataFim('')} className={`min-h-12 rounded-xl border-2 text-sm font-black ${!dataFim ? 'border-blue-600 bg-white text-blue-700' : 'border-slate-200 bg-white text-slate-600'}`}>Sem data para terminar</button>
-                <input id="data-fim" type="date" value={dataFim} onChange={(event) => setDataFim(event.target.value)} className="min-h-12 rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-black text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" aria-label="Data de término" />
-              </div>
-              <p className="mt-2 text-xs font-semibold text-slate-500">Útil para tratamentos que terminam depois de alguns dias.</p>
-            </div>
           </div>
         )}
 
@@ -488,17 +454,38 @@ export default function QuickReminderModal({
           </div>
         )}
 
-        </section>
+        {(tipoUso === 'scheduled' || tipoUso === 'interval') && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <label htmlFor="data-fim" className="block text-base font-black text-slate-900">
+              Data para encerrar os lembretes <span className="font-semibold text-slate-500">(opcional)</span>
+            </label>
+            <input
+              id="data-fim"
+              type="date"
+              value={dataFim}
+              onChange={(event) => setDataFim(event.target.value)}
+              className="min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-slate-900 outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-100"
+            />
+            <p className="text-sm font-semibold leading-5 text-slate-600">
+              Se a orientação não indicar uma data final, deixe este campo vazio.
+            </p>
+          </div>
+        )}
 
+        </section>
+        )}
+
+        {step === 4 && (
+        <div className="space-y-4">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <button type="button" onClick={() => setShowDetails((value) => !value)} className="flex min-h-12 w-full items-center justify-between text-left">
+          <button type="button" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails} aria-controls={showDetails ? 'optional-medication-details' : undefined} className="flex min-h-12 w-full items-center justify-between text-left">
             <span>
-              <span className="block text-xs font-black uppercase tracking-wider text-slate-400">4. Opcional</span>
+              <span className="block text-xs font-black uppercase tracking-wider text-slate-500">Opcional</span>
               <span className="mt-1 block text-lg font-black text-slate-900">Mais informações</span>
             </span>
-            {showDetails ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+            {showDetails ? <ChevronUp className="h-5 w-5" aria-hidden="true" /> : <ChevronDown className="h-5 w-5" aria-hidden="true" />}
           </button>
-          {showDetails && <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
+          {showDetails && <div id="optional-medication-details" className="mt-4 space-y-4 border-t border-slate-100 pt-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="principio-ativo" className="mb-2 block text-sm font-black text-slate-700">Princípio ativo</label>
@@ -543,17 +530,65 @@ export default function QuickReminderModal({
         </div>}
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
-          <p className="text-sm font-bold text-slate-700">Resumo</p>
-          <p className="mt-1 text-base font-black text-slate-900">{formatDose(quantidade, unidadeDose)}{tipoUso === 'scheduled' ? ' · ' + horarios.join(' · ') : ' · quando precisar'}</p>
+          <p className="text-sm font-bold text-slate-700">Confira os dados</p>
+          <p className="mt-1 text-base font-black text-slate-900">{nome}</p>
+          <p className="mt-1 text-base font-black text-slate-900">
+            {quantidade && unidadeDose ? formatDose(quantidade, unidadeDose) : 'Dose não informada'}
+            {tipoUso === 'scheduled'
+              ? ' · ' + (horarios.filter(Boolean).join(' · ') || 'horário não escolhido')
+              : tipoUso === 'interval'
+                ? ' · a cada ' + (intervaloHoras || '?') + ' horas'
+                : tipoUso === 'as_needed'
+                  ? ' · quando precisar'
+                  : ' · forma de uso não escolhida'}
+          </p>
           {orientacaoAlimentacao !== 'sem_orientacao' && <p className="mt-1 text-sm font-semibold text-slate-500">Orientação: {MEAL_OPTIONS.find(([value]) => value === orientacaoAlimentacao)?.[1]}</p>}
           {tipoUso === 'as_needed' && <p className="mt-1 text-sm font-semibold text-slate-500">Máximo: {limiteDosesDia} por dia · intervalo mínimo: {intervaloMinimoHoras}h</p>}
+          {tipoUso !== 'as_needed' && <p className="mt-1 text-sm font-semibold text-slate-500">{dataFim ? 'Até ' + new Date(dataFim + 'T00:00:00').toLocaleDateString('pt-BR') : 'Sem data para terminar'}</p>}
         </div>
+        </div>
+        )}
 
-        <div className="sticky bottom-0 z-10 mt-6 bg-white/95 pb-1 pt-3 backdrop-blur-sm">
-        <button type="button" onClick={handleSave} disabled={!isReady} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-4 text-xl font-black text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-200">
-          <Check className="h-6 w-6" strokeWidth={3} />
-          {isEditing ? 'Salvar alterações' : isExistingMedication ? 'Adicionar horário' : 'Cadastrar remédio'}
-        </button>
+        <div className="sticky bottom-0 z-10 mt-2 bg-white/95 pb-1 pt-3 backdrop-blur-sm">
+          <div className="grid grid-cols-2 gap-3">
+            {step === 1 ? (
+              <button
+                type="button"
+                onClick={handleClose}
+                className="min-h-14 rounded-2xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-black text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200"
+              >
+                Cancelar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setStep((currentStep) => currentStep - 1)}
+                className="min-h-14 rounded-2xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-black text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200"
+              >
+                Voltar
+              </button>
+            )}
+            {step < 4 ? (
+              <button
+                type="button"
+                onClick={() => setStep((currentStep) => currentStep + 1)}
+                disabled={!isStepReady}
+                className="min-h-14 rounded-2xl bg-blue-700 px-4 py-3 text-base font-black text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                Continuar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={!isReady}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-3 text-base font-black text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+                {isEditing ? 'Salvar alterações' : isExistingMedication ? 'Adicionar horário' : 'Cadastrar remédio'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </Modal>
