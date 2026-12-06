@@ -330,23 +330,31 @@ const GUIDE_TOPICS = [
 function TopicCard({ topic, isSelected, onClick }) {
   const Icon = topic.icon;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full text-left transition-all duration-200"
+    <article
       style={{
-        background: isSelected ? topic.color : '#ffffff',
         border: `2px solid ${isSelected ? topic.color : '#e2e8f0'}`,
         borderRadius: '20px',
-        padding: '18px 20px',
+        overflow: 'hidden',
+        background: isSelected ? topic.color : '#ffffff',
         boxShadow: isSelected
           ? `0 8px 20px ${topic.color}40`
           : '0 2px 6px rgba(0,0,0,0.06)',
-        transform: isSelected ? 'scale(1.01)' : 'scale(1)',
-        cursor: 'pointer',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={isSelected}
+        aria-controls={isSelected ? 'health-topic-details-' + topic.id : undefined}
+        className="w-full text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-blue-700"
+        style={{
+          background: isSelected ? topic.color : '#ffffff',
+          border: 'none',
+          padding: '18px 20px',
+          cursor: 'pointer',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <div
           style={{
             background: isSelected ? 'rgba(255,255,255,0.25)' : topic.bg,
@@ -360,6 +368,7 @@ function TopicCard({ topic, isSelected, onClick }) {
           }}
         >
           <Icon
+            aria-hidden="true"
             style={{
               width: '26px',
               height: '26px',
@@ -403,17 +412,20 @@ function TopicCard({ topic, isSelected, onClick }) {
             <ChevronDown style={{ width: '22px', height: '22px' }} />
           )}
         </div>
-      </div>
+        </div>
+      </button>
 
       {isSelected && (
         <div
+          id={'health-topic-details-' + topic.id}
+          role="region"
+          aria-label={'Orientações sobre ' + topic.titulo}
           style={{
-            marginTop: '20px',
+            padding: '0 20px 20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '14px',
           }}
-          onClick={(e) => e.stopPropagation()}
         >
           <div
             style={{
@@ -517,7 +529,7 @@ function TopicCard({ topic, isSelected, onClick }) {
           </a>
         </div>
       )}
-    </button>
+    </article>
   );
 }
 
@@ -593,6 +605,7 @@ export default function HealthGuideView() {
 
       <a
         href="tel:192"
+        aria-label="Ligar para o SAMU pelo número 192"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -609,16 +622,20 @@ export default function HealthGuideView() {
           letterSpacing: '0.02em',
         }}
       >
-        <Phone style={{ width: '28px', height: '28px' }} />
-        Emergência — Ligar 192 (SAMU)
+        <Phone aria-hidden="true" style={{ width: '28px', height: '28px' }} />
+        Emergência — ligar para o SAMU (192)
       </a>
 
       <div style={{ position: 'relative' }}>
+        <label htmlFor="health-symptom-search" className="sr-only">
+          Buscar um sintoma
+        </label>
         <input
+          id="health-symptom-search"
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="🔍  Buscar sintoma..."
+          placeholder="Buscar sintoma..."
           style={{
             width: '100%',
             padding: '16px 20px',
