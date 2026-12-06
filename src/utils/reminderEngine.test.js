@@ -171,6 +171,40 @@ describe('reminderEngine', () => {
     expect(speech).not.toContain('Amanhã');
   });
 
+  it('announces the next dose and whether its alarm is active or muted', () => {
+    const referenceDate = new Date(2026, 8, 26, 9, 0, 0);
+    const medications = [{ id: 'm1', nome: 'Losartana' }];
+    const dueDose = {
+      id: 'due',
+      medicationId: 'm1',
+      medicationNome: 'Losartana',
+      dosagem: '1 comprimido',
+      status: 'pending',
+      alarmMuted: false,
+      scheduledAt: new Date(2026, 8, 26, 8, 0, 0).toISOString(),
+    };
+
+    const activeAlarmSpeech = buildDailySummarySpeech(
+      [dueDose],
+      medications,
+      [],
+      referenceDate
+    );
+    const mutedAlarmSpeech = buildDailySummarySpeech(
+      [{ ...dueDose, alarmMuted: true }],
+      medications,
+      [],
+      referenceDate
+    );
+
+    expect(activeAlarmSpeech).toContain(
+      'A próxima dose pendente é Losartana, 1 comprimido, às 08:00. O horário chegou. O lembrete está ativo.'
+    );
+    expect(mutedAlarmSpeech).toContain(
+      'O horário chegou. O som está silenciado, mas a dose continua pendente.'
+    );
+  });
+
   it('speaks the next upcoming reminder when there are no doses today', () => {
     const referenceDate = new Date(2026, 8, 26, 12, 0, 0);
     const medications = [{ id: 'm1', nome: 'Losartana' }];

@@ -190,6 +190,18 @@ export function buildDailySummarySpeech(
   });
   const describeCount = (count, singular, plural) =>
     count + ' ' + (count === 1 ? singular : plural);
+  const nextPendingDose = todayDoses.find((dose) => dose.status === 'pending');
+  const nextDoseDescription = nextPendingDose
+    ? 'A próxima dose pendente é ' +
+      (nextPendingDose.medicationNome || 'seu remédio') + ', ' +
+      (nextPendingDose.dosagem ? nextPendingDose.dosagem + ', ' : '') +
+      'às ' + formatClockTime(nextPendingDose.target) + '. ' +
+      (nextPendingDose.isDue
+        ? nextPendingDose.alarmMuted
+          ? 'O horário chegou. O som está silenciado, mas a dose continua pendente.'
+          : 'O horário chegou. O lembrete está ativo.'
+        : 'O alarme está programado.')
+    : null;
 
   return 'Resumo de hoje. ' + summary.total + ' ' +
     (summary.total === 1 ? 'dose programada' : 'doses programadas') + '. ' +
@@ -199,7 +211,9 @@ export function buildDailySummarySpeech(
       summary.skipped,
       'dose marcada como não tomada',
       'doses marcadas como não tomadas'
-    ) + '. Horários: ' +
+    ) + '. ' +
+    (nextDoseDescription || 'Não há doses pendentes para hoje. ') +
+    ' Programação completa: ' +
     doseDetails.join('; ') + '.';
 }
 
