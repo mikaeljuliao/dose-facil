@@ -1,14 +1,58 @@
 @import "tailwindcss";
 
+@theme {
+  --color-blue-50: #f1f7ee;
+  --color-blue-100: #e2eddc;
+  --color-blue-200: #c4dbb8;
+  --color-blue-300: #a0c28d;
+  --color-blue-400: #78a762;
+  --color-blue-500: #507d43;
+  --color-blue-600: #3e6e3d;
+  --color-blue-700: #315b36;
+  --color-blue-800: #284a2e;
+  --color-blue-900: #203b27;
+  --color-blue-950: #14271a;
+}
+
 @layer base {
   :root {
+    --color-primary: #3e6e3d;
+    --color-primary-dark: #284a2e;
+    --color-primary-soft: #e2eddc;
+    --color-primary-light: #e2eddc;
+    --color-accent: #b77c36;
+    --color-accent-soft: #f5ead8;
+    --color-background: #f5f7f1;
+    --color-surface: #ffffff;
+    --color-surface-alt: #f8faf6;
+    --color-text: #1c2b20;
+    --color-text-secondary: #4c5d4c;
+    --color-border: #dce5d6;
+    --color-success: #226a45;
+    --color-warning: #a85e12;
+    --color-danger: #a72c33;
+    --shadow-soft: 0 20px 45px rgba(40, 74, 46, 0.1);
+  }
+
+  .health-theme {
+    --color-blue-50: #eff6ff;
+    --color-blue-100: #dbeafe;
+    --color-blue-200: #bfdbfe;
+    --color-blue-300: #93c5fd;
+    --color-blue-400: #60a5fa;
+    --color-blue-500: #3b82f6;
+    --color-blue-600: #2563eb;
+    --color-blue-700: #1d4ed8;
+    --color-blue-800: #1e40af;
+    --color-blue-900: #1e3a8a;
+    --color-blue-950: #172554;
     --color-primary: #1d4ed8;
     --color-primary-dark: #163ea8;
     --color-primary-soft: #dfe9ff;
+    --color-primary-light: #dfe9ff;
     --color-accent: #14b8a6;
     --color-accent-soft: #dffaf4;
     --color-background: #eef4ff;
-    --color-surface: #ffffff;
     --color-surface-alt: #f8fbff;
     --color-text: #122033;
     --color-text-secondary: #4f647d;
@@ -17,6 +61,8 @@
     --color-warning: #ef8f1d;
     --color-danger: #dc3f45;
     --shadow-soft: 0 20px 45px rgba(29, 78, 216, 0.12);
+    background-color: var(--color-background);
+    color: var(--color-text);
   }
 
   * {
@@ -25,14 +71,21 @@
 
   html {
     background: var(--color-background);
+    scroll-behavior: smooth;
+  }
+
+  @media (min-width: 64rem) {
+    .app-shell {
+      padding-left: 18rem;
+    }
   }
 
   body {
-    background:
-      radial-gradient(circle at top, rgba(125, 163, 255, 0.15), transparent 32%),
-      linear-gradient(180deg, #f3f7ff 0%, #edf4ff 100%);
+    background: var(--color-background);
     color: var(--color-text);
-    font-family: 'Inter', 'Segoe UI', sans-serif;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -46,6 +99,14 @@
   img {
     max-width: 100%;
     display: block;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -277,6 +338,18 @@
   margin-top: 4px;
 }
 
+.health-guide-topics,
+.health-diary-entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.health-guide-topics > article,
+.health-diary-entries > .health-diary-entry {
+  min-width: 0;
+}
+
 .health-diary-history-toggle {
   width: 100%;
   display: flex;
@@ -449,6 +522,11 @@
 }
 
 @media (max-width: 640px) {
+  .health-guide-topics,
+  .health-diary-entries {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .health-diary-history-toggle {
     padding: 14px;
   }
@@ -564,6 +642,117 @@
   }
 }
 
+  /* Readability and navigation enhancements */
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    transform: translateY(-160%);
+    border-radius: 0.75rem;
+    background: #ffffff;
+    padding: 0.75rem 1rem;
+    color: var(--color-primary-dark);
+    font-weight: 800;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+  }
+
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+
+  :where(button, a, input, select, textarea, summary):focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  .app-header {
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+  }
+
+  .readability-toggle {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    border: 2px solid var(--color-border);
+    border-radius: 0.85rem;
+    background: #ffffff;
+    padding: 0.55rem 1rem;
+    color: var(--color-primary-dark);
+    font-size: 0.95rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .readability-toggle:hover,
+  .readability-toggle[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+
+  .readability-toggle > span {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .large-text-mode {
+    --text-xs: 0.9rem;
+    --text-sm: 1.05rem;
+    --text-base: 1.2rem;
+    --text-lg: 1.35rem;
+    --text-xl: 1.55rem;
+    --text-2xl: 1.85rem;
+    --text-3xl: 2.15rem;
+    --text-4xl: 2.5rem;
+  }
+
+  .large-text-mode .bottom-nav button span {
+    font-size: 0.8rem;
+  }
+
+  .large-text-mode :is(input, select, textarea) {
+    font-size: 1.125rem;
+  }
+
+  .bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .text-slate-400 {
+    color: #526174;
+  }
+
+  .text-slate-500 {
+    color: #475569;
+  }
+
+  .text-slate-600 {
+    color: #334155;
+  }
+
+  @media (max-width: 640px) {
+    main {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .readability-toggle {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 
 @media (max-width: 480px) {
   .health-tabs {

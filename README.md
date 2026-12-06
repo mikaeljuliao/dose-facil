@@ -13,7 +13,8 @@ O LembreMed permite cadastrar medicamentos, configurar lembretes de uso, acompan
 - Registro de pressão arterial, temperatura, glicemia e peso
 - Orientações sobre sintomas e cuidados de saúde
 - Contatos de emergência com acionamento direto por telefone
-- Interface responsiva para desktop e dispositivos móveis
+- Menu lateral visível no desktop e navegação por abas em dispositivos móveis
+- Texto ampliável, navegação por teclado e atalho para o conteúdo principal
 - Persistência local dos dados no navegador
 
 ## Tecnologias
@@ -47,6 +48,11 @@ A aplicação foi estruturada para manter separadas:
 - Testes automatizados com Vitest
 - Código sem dependências desnecessárias
 - Persistência local sem necessidade de backend para o uso atual
+
+## Documentação do produto
+
+- [Especificação funcional e regras de negócio](./docs/functional-specification.md)
+- [Requisitos não funcionais](./docs/non-functional-requirements.md)
 
 ## Executar localmente
 

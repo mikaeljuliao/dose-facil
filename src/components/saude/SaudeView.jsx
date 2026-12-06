@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { HeartPulse, BookOpen, TrendingUp, Phone } from 'lucide-react';
+import { BookOpen, TrendingUp } from 'lucide-react';
 import HealthGuideView from './HealthGuideView';
 import HealthDiaryView from './HealthDiaryView';
-import EmergencyContactsView from './EmergencyContactsView';
 
 const SUB_TABS = [
   {
@@ -21,26 +20,18 @@ const SUB_TABS = [
     color: '#7c3aed',
     bg: '#f5f3ff',
   },
-  {
-    id: 'contatos',
-    label: 'Emergência',
-    sublabel: 'Telefones importantes',
-    icon: Phone,
-    color: '#dc2626',
-    bg: '#fef2f2',
-  },
 ];
 
 export default function SaudeView() {
   const [activeSubTab, setActiveSubTab] = useState('guia');
 
   return (
-    <div className="animate-fade-in">
+    <div className="w-full min-w-0 animate-fade-in">
 
       <div
         className="health-tabs" style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          gridTemplateColumns: 'repeat(2, 1fr)',
           gap: '10px',
           marginBottom: '20px',
         }}
@@ -53,6 +44,7 @@ export default function SaudeView() {
               key={tab.id}
               type="button"
               onClick={() => setActiveSubTab(tab.id)}
+              aria-pressed={isActive}
               className="health-tab" style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -81,6 +73,7 @@ export default function SaudeView() {
                 }}
               >
                 <Icon
+                  aria-hidden="true"
                   style={{
                     width: '22px',
                     height: '22px',
@@ -117,7 +110,6 @@ export default function SaudeView() {
 
       {activeSubTab === 'guia' && <HealthGuideView />}
       {activeSubTab === 'diario' && <HealthDiaryView />}
-      {activeSubTab === 'contatos' && <EmergencyContactsView />}
     </div>
   );
 }

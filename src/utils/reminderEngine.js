@@ -137,6 +137,86 @@ export function getDailyDoseSummary(doses = [], medications = [], referenceDate 
   };
 }
 
+export function buildDailySummarySpeech(
+  doses = [],
+  medications = [],
+  futureDoses = [],
+  referenceDate = new Date()
+) {
+  const today = getLocalDateString(referenceDate);
+  const todayDoses = doses
+    .filter((dose) => {
+      if (!isDoseForActiveMedication(dose, medications)) return false;
+      const doseDate = getDoseCalendarDate(dose);
+      return doseDate === null || doseDate === today;
+    })
+    .map((dose) => getReminderState(dose, referenceDate))
+    .sort((a, b) => a.target.getTime() - b.target.getTime());
+
+  if (todayDoses.length === 0) {
+    if (medications.length === 0) {
+      return 'Ainda não há remédios cadastrados. Adicione o primeiro remédio para organizar seus lembretes.';
+    }
+
+    const nextDose = sortReminderStates(
+      futureDoses
+        .filter((dose) => isDoseForActiveMedication(dose, medications))
+        .filter((dose) => dose.status === 'pending')
+        .map((dose) => getReminderState(dose, referenceDate))
+    )[0];
+
+    if (nextDose) {
+      return 'Não há doses programadas para hoje. O próximo lembrete é ' +
+        nextDose.medicationNome + ', ' + getCalendarLabel(nextDose.target, referenceDate) +
+        ', às ' + formatClockTime(nextDose.target) + '.';
+    }
+
+    return 'Não há doses programadas para hoje.';
+  }
+
+  const summary = getDailyDoseSummary(doses, medications, referenceDate);
+  const doseDetails = todayDoses.map((dose) => {
+    const status = dose.status === 'taken'
+      ? 'já tomada'
+      : dose.status === 'skipped'
+        ? 'marcada como não tomada'
+        : dose.isDue
+          ? 'no horário'
+          : 'programada para mais tarde';
+
+    return (dose.medicationNome || 'Remédio') + ', ' +
+      (dose.dosagem ? dose.dosagem + ', ' : '') +
+      formatClockTime(dose.target) + ', ' + status;
+  });
+  const describeCount = (count, singular, plural) =>
+    count + ' ' + (count === 1 ? singular : plural);
+  const nextPendingDose = todayDoses.find((dose) => dose.status === 'pending');
+  const nextDoseDescription = nextPendingDose
+    ? 'A próxima dose pendente é ' +
+      (nextPendingDose.medicationNome || 'seu remédio') + ', ' +
+      (nextPendingDose.dosagem ? nextPendingDose.dosagem + ', ' : '') +
+      'às ' + formatClockTime(nextPendingDose.target) + '. ' +
+      (nextPendingDose.isDue
+        ? nextPendingDose.alarmMuted
+          ? 'O horário chegou. O som está silenciado, mas a dose continua pendente.'
+          : 'O horário chegou. O lembrete está ativo.'
+        : 'O alarme está programado.')
+    : null;
+
+  return 'Resumo de hoje. ' + summary.total + ' ' +
+    (summary.total === 1 ? 'dose programada' : 'doses programadas') + '. ' +
+    describeCount(summary.taken, 'dose tomada', 'doses tomadas') + ', ' +
+    describeCount(summary.pending, 'dose pendente', 'doses pendentes') + ', ' +
+    describeCount(
+      summary.skipped,
+      'dose marcada como não tomada',
+      'doses marcadas como não tomadas'
+    ) + '. ' +
+    (nextDoseDescription || 'Não há doses pendentes para hoje. ') +
+    ' Programação completa: ' +
+    doseDetails.join('; ') + '.';
+}
+
 export function sortReminderStates(doses) {
   return [...doses].sort((a, b) => {
     if (a.remainingMs !== b.remainingMs) return a.remainingMs - b.remainingMs;

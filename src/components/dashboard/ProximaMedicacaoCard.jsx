@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CalendarDays,
   Check,
   XCircle,
   ChevronLeft,
@@ -91,6 +92,10 @@ export default function ProximaMedicacaoCard({
   const selectedDose = selectedTodayDose;
   const nextFutureReminder =
     todayPendingDoses.length === 0 ? nearestFutureDose : null;
+  const asNeededMedications = useMemo(
+    () => medications.filter((medication) => medication.tipoUso === 'as_needed'),
+    [medications]
+  );
 
 
   useEffect(() => {
@@ -120,15 +125,21 @@ export default function ProximaMedicacaoCard({
     () => todayPendingDoses.find((dose) => dose.isDue) || null,
     [todayPendingDoses]
   );
+  const dueDoseRef = useRef(dueDose);
 
   useEffect(() => {
-    if (!dueDose || dueDose.alarmMuted) {
+    dueDoseRef.current = dueDose;
+  }, [dueDose]);
+
+  useEffect(() => {
+    const activeDose = dueDoseRef.current;
+    if (!activeDose || activeDose.alarmMuted) {
       if (alarmIntervalRef.current) {
         window.clearInterval(alarmIntervalRef.current);
         alarmIntervalRef.current = null;
       }
 
-      if (!dueDose) {
+      if (!activeDose) {
         stopSpeaking();
       }
 
@@ -163,9 +174,9 @@ export default function ProximaMedicacaoCard({
       }, 2500);
     }
 
-    if (announcedAlarmRef.current !== dueDose.id) {
-      speakText(buildReminderSpeech(dueDose, new Date()));
-      announcedAlarmRef.current = dueDose.id;
+    if (announcedAlarmRef.current !== activeDose.id) {
+      speakText(buildReminderSpeech(activeDose, new Date()));
+      announcedAlarmRef.current = activeDose.id;
     }
 
     return () => {
@@ -262,86 +273,107 @@ export default function ProximaMedicacaoCard({
   };
 
   if (medications.length === 0) {
-    return (
-      <section className="rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-3xl">
-          💊
-        </div>
-        <h2 className="mt-5 text-2xl font-black text-slate-900">
-          Vamos começar
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-base leading-6 text-slate-600">
-          Adicione seu primeiro medicamento para receber um lembrete na hora certa.
-        </p>
-      </section>
-    );
+    return null;
   }
 
   if (!selectedDose) {
     const takenCount = activeTodayDoses.filter((dose) => dose.status === 'taken').length;
     const skippedCount = activeTodayDoses.filter((dose) => dose.status === 'skipped').length;
+    const hasNoDosesToday = activeTodayDoses.length === 0;
     const allTaken =
       activeTodayDoses.length > 0 &&
       takenCount === activeTodayDoses.length;
 
     return (
-      <section className="space-y-4">
-        <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-7">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
-              <Check className="h-8 w-8" strokeWidth={3} />
-            </div>
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
-                Hoje
-              </p>
-              <h2 className="mt-1 text-2xl font-black text-slate-900">
-                {allTaken
-                  ? 'Todas as doses de hoje foram registradas'
-                  : 'Não há mais doses pendentes hoje'}
-              </h2>
-              <p className="mt-2 text-base font-semibold leading-6 text-slate-600">
-                {allTaken
-                  ? takenCount + ' de ' + activeTodayDoses.length + ' doses registradas.'
-                  : skippedCount > 0
-                    ? skippedCount + ' dose' + (skippedCount === 1 ? '' : 's') + ' marcada' + (skippedCount === 1 ? '' : 's') + ' como não tomada.'
-                    : 'Você não tem mais doses pendentes neste dia.'}
-              </p>
-            </div>
+      <section className="overflow-hidden rounded-3xl border border-custom bg-white shadow-sm">
+        <div className="flex items-start gap-4 p-5 sm:p-7">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary-dark">
+            {allTaken
+              ? <Check className="h-7 w-7" strokeWidth={3} aria-hidden="true" />
+              : <CalendarDays className="h-7 w-7" aria-hidden="true" />}
+          </div>
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-wide text-primary">
+              {allTaken ? 'Muito bem' : 'Agenda de hoje'}
+            </p>
+            <h2 className="mt-1 text-2xl font-black leading-tight text-main">
+              {allTaken
+                ? 'Você terminou as doses de hoje'
+                : hasNoDosesToday
+                  ? 'Hoje não há doses com horário marcado'
+                  : 'Não há doses pendentes agora'}
+            </h2>
+            <p className="mt-2 text-base font-semibold leading-6 text-secondary-custom">
+              {allTaken
+                ? `${takenCount} de ${activeTodayDoses.length} doses registradas.`
+                : skippedCount > 0
+                  ? `${skippedCount} ${skippedCount === 1 ? 'dose foi marcada' : 'doses foram marcadas'} como não tomada${skippedCount === 1 ? '' : 's'}.`
+                  : hasNoDosesToday
+                    ? nextFutureReminder
+                      ? 'O próximo horário está marcado para ' +
+                        getCalendarLabel(nextFutureReminder.target, now).toLowerCase() +
+                        ', às ' + formatClockTime(nextFutureReminder.target) + '.'
+                      : asNeededMedications.length > 0
+                        ? 'Seus remédios para usar quando precisar estão listados abaixo.'
+                        : 'Seus próximos horários aparecerão aqui quando estiverem programados.'
+                    : 'Não há outra dose pendente neste momento.'}
+            </p>
           </div>
         </div>
 
         {nextFutureReminder && (
-          <div className="rounded-3xl border border-blue-200 bg-white p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-black uppercase tracking-wider text-blue-600">
-                  Próximo lembrete
-                </p>
-                <p className="mt-1 text-xl font-black text-slate-900">
-                  {getCalendarLabel(nextFutureReminder.target, now)}, às {formatClockTime(nextFutureReminder.target)}
-                </p>
-                <p className="mt-2 text-lg font-black text-slate-900">
+          <div className="flex flex-col gap-4 border-t border-custom bg-primary-light p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold uppercase tracking-wide text-primary-dark">
+                Próximo horário
+              </p>
+              <p className="mt-1 text-xl font-black text-main">
+                {getCalendarLabel(nextFutureReminder.target, now)}, às {formatClockTime(nextFutureReminder.target)}
+              </p>
+              <p className="mt-1 text-lg font-black text-main">
                   {nextFutureReminder.medicationNome}
-                </p>
-                <p className="text-sm font-bold text-slate-500">
+              </p>
+              <p className="text-base font-semibold text-secondary-custom">
                   {nextFutureReminder.dosagem}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleListen}
-                className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 border-blue-100 bg-blue-50 px-3 py-2 text-sm font-extrabold text-blue-700 transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                aria-label={'Ouvir informações do próximo lembrete de ' + nextFutureReminder.medicationNome}
-              >
-                <Volume2 className="h-5 w-5" />
-                <span>Ouvir</span>
-              </button>
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={handleListen}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-white px-4 py-3 text-base font-black text-primary-dark transition hover:bg-white/80 focus:outline-none focus:ring-4 focus:ring-blue-200"
+              aria-label={'Ouvir informações do próximo lembrete de ' + nextFutureReminder.medicationNome}
+            >
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
+              Ouvir horário
+            </button>
           </div>
         )}
 
+        {asNeededMedications.length > 0 && (
+          <div className="border-t border-custom p-5 sm:p-7">
+            <h3 className="text-lg font-black text-main">
+              Remédios para usar quando precisar
+            </h3>
+            <p className="mt-1 text-base font-semibold text-secondary-custom">
+              Siga a orientação recebida do profissional de saúde.
+            </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {asNeededMedications.map((medication) => (
+                <li key={medication.id} className="rounded-2xl bg-surface-alt p-4">
+                  <p className="text-base font-black text-main">{medication.nome}</p>
+                  <p className="mt-1 text-sm font-semibold text-secondary-custom">
+                    {medication.dosagem || 'Dose cadastrada'} · Quando precisar
+                  </p>
+                  {medication.condicaoUso && (
+                    <p className="mt-1 text-sm font-semibold text-secondary-custom">
+                      Orientação: {medication.condicaoUso}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
     );
   }
@@ -369,13 +401,15 @@ export default function ProximaMedicacaoCard({
   };
 
   const alarmActive = selectedDose.isDue && !selectedDose.alarmMuted;
-  const cardClass = selectedDose.isDue ? 'bg-red-600' : 'bg-blue-600';
   const calendarLabel = getCalendarLabel(selectedDose.target, now);
   const targetDescription = getReminderDateDescription(selectedDose.target, now);
+  const reminderColor = selectedDose.isDue
+    ? 'bg-[#ed0011]'
+    : 'bg-[#185df5]';
 
   return (
     <section className="space-y-4">
-      <div className={`overflow-hidden rounded-3xl text-white shadow-lg ${cardClass}`}>
+      <div className={`overflow-hidden rounded-3xl text-white shadow-lg ${reminderColor}`}>
         <div className="p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -398,15 +432,18 @@ export default function ProximaMedicacaoCard({
               className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-extrabold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
               aria-label={`Ouvir informações do lembrete de ${selectedDose.medicationNome}`}
             >
-              <Volume2 className="h-5 w-5" />
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
               <span>Ouvir</span>
             </button>
           </div>
 
           <div className="mt-7">
-            <p className="text-3xl font-black leading-tight sm:text-4xl">
+            <h2
+              id="featured-dose-heading"
+              className="break-words text-3xl font-black leading-tight sm:text-4xl"
+            >
               {selectedDose.medicationNome}
-            </p>
+            </h2>
             <p className="mt-2 text-lg font-bold text-white/85">
               {selectedDose.dosagem}
               {selectedDose.concentracao ? ' · ' + selectedDose.concentracao : ''}
@@ -427,7 +464,7 @@ export default function ProximaMedicacaoCard({
           </div>
 
           <div className="mt-6 rounded-2xl bg-white/10 px-5 py-4">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-white/70">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-white/75">
               {selectedDose.isDue ? 'Agora' : 'Tempo restante'}
             </p>
             <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">
@@ -435,7 +472,7 @@ export default function ProximaMedicacaoCard({
                 ? '00:00:00'
                 : formatCountdown(selectedDose.remainingMs)}
             </p>
-            <p className="mt-2 text-sm font-bold text-white/80">
+            <p className="mt-2 text-sm font-bold text-white/85">
               {selectedDose.isDue
                 ? `Horário do alarme: ${formatClockTime(selectedDose.target)}.`
                 : `${formatRemainingForUser(selectedDose.remainingMs)} · ${targetDescription}`}
@@ -450,8 +487,8 @@ export default function ProximaMedicacaoCard({
             </div>
           )}
 
-          <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
-            <p className="text-sm font-bold text-white/90">
+          <div className="mt-4 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
+            <p className="text-sm font-bold text-white">
               {selectedDose.isDue
                 ? alarmActive
                   ? 'O lembrete está ativo.'
@@ -461,20 +498,20 @@ export default function ProximaMedicacaoCard({
           </div>
 
           {todayPendingDoses.length > 1 && (
-            <div className="mt-5 rounded-2xl border border-white/15 bg-white/10 p-3">
+            <div className="mt-5 rounded-2xl border border-white/20 bg-white/10 p-3">
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handlePreviousDose}
                   disabled={!hasPreviousDose}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white"
                   aria-label="Ver dose pendente anterior"
                 >
-                  <ChevronLeft className="h-5 w-5" />
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
 
                 <div className="min-w-0 text-center">
-                  <p className="text-xs font-black uppercase tracking-wider text-white/65">
+                  <p className="text-xs font-black uppercase tracking-wider text-white/90">
                     Doses pendentes hoje
                   </p>
                   <p className="mt-0.5 text-sm font-black text-white">
@@ -486,10 +523,10 @@ export default function ProximaMedicacaoCard({
                   type="button"
                   onClick={handleNextDose}
                   disabled={!hasNextDose}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white text-[#185df5] shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white"
                   aria-label="Ver próxima dose pendente"
                 >
-                  <ChevronRight className="h-5 w-5" />
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -499,9 +536,7 @@ export default function ProximaMedicacaoCard({
                     key={dose.id}
                     className={
                       'h-1.5 rounded-full transition-all ' +
-                      (index === selectedDoseIndex
-                        ? 'w-7 bg-white'
-                        : 'w-2 bg-white/30')
+                      (index === selectedDoseIndex ? 'w-7 bg-white' : 'w-2 bg-white/35')
                     }
                     aria-hidden="true"
                   />
@@ -512,7 +547,7 @@ export default function ProximaMedicacaoCard({
                 <button
                   type="button"
                   onClick={handleReturnToNearestDose}
-                  className="mt-3 flex min-h-10 w-full items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="mt-3 flex min-h-10 w-full items-center justify-center rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                 >
                   Voltar para a próxima dose
                 </button>
@@ -524,9 +559,9 @@ export default function ProximaMedicacaoCard({
             <button
               type="button"
               onClick={handleTake}
-              className="flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-xl font-black text-blue-700 shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50"
+              className="flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-xl font-black text-[#185df5] shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50"
             >
-              <Check className="h-6 w-6" strokeWidth={3} />
+              <Check className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
               JÁ TOMEI
             </button>
 
@@ -544,7 +579,7 @@ export default function ProximaMedicacaoCard({
                 <button
                   type="button"
                   onClick={handleSnooze}
-                  className="min-h-12 rounded-2xl border-2 border-white/35 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="min-h-12 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                 >
                   Adiar 10 min
                 </button>
@@ -553,18 +588,18 @@ export default function ProximaMedicacaoCard({
                   <button
                     type="button"
                     onClick={handleEnableAlarm}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/35 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                   >
-                    <Volume2 className="h-4 w-4" />
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
                     Ativar som
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={handleMute}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/35 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                   >
-                    <VolumeX className="h-4 w-4" />
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
                     Silenciar
                   </button>
                 )}
@@ -573,8 +608,6 @@ export default function ProximaMedicacaoCard({
           </div>
         </div>
       </div>
-
-
     </section>
   );
 }

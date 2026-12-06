@@ -1,14 +1,17 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
-  Check,
   CircleAlert,
+  Check,
   Clock3,
-  XCircle,
+  Pill,
   Plus,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import ProximaMedicacaoCard from './ProximaMedicacaoCard';
 import {
+  buildDailySummarySpeech,
   formatClockTime,
   getCalendarLabel,
   getDailyDoseSummary,
@@ -16,15 +19,16 @@ import {
   isDoseForActiveMedication,
   sortReminderStates,
 } from '../../utils/reminderEngine';
+import { speakText, stopSpeaking } from '../../utils/speech';
 
-function formatToday() {
-  const value = new Date().toLocaleDateString('pt-BR', {
+function formatToday(date) {
+  const label = date.toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
 
-  return value.charAt(0).toUpperCase() + value.slice(1);
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function getDoseTime(dose) {
@@ -230,21 +234,33 @@ export default function InicioView({
   onUpdateDose,
   onSnoozeDose,
   onNavigate,
+  onOpenAddMedication,
 }) {
+  const [now, setNow] = useState(() => new Date());
+  const [isSummarySpeaking, setIsSummarySpeaking] = useState(false);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  const hasMedications = medications.length > 0;
+  const addMedication = onOpenAddMedication || (() => onNavigate('remedios'));
   const activeDoses = useMemo(
     () => doses.filter((dose) => isDoseForActiveMedication(dose, medications)),
     [doses, medications]
   );
-
   const pendingDoses = useMemo(
     () =>
-      activeDoses
-        .filter((dose) => dose.status === 'pending')
-        .map((dose) => getReminderState(dose))
-        .sort((a, b) => a.target.getTime() - b.target.getTime()),
-    [activeDoses]
+      sortReminderStates(
+        activeDoses
+          .filter((dose) => dose.status === 'pending')
+          .map((dose) => getReminderState(dose, now))
+      ),
+    [activeDoses, now]
   );
-
   const takenDoses = useMemo(
     () =>
       activeDoses
@@ -252,7 +268,6 @@ export default function InicioView({
         .sort((a, b) => getDoseTime(b) - getDoseTime(a)),
     [activeDoses]
   );
-
   const skippedDoses = useMemo(
     () =>
       activeDoses
@@ -260,44 +275,92 @@ export default function InicioView({
         .sort((a, b) => getDoseTime(b) - getDoseTime(a)),
     [activeDoses]
   );
+  const dailySummary = useMemo(
+    () => getDailyDoseSummary(doses, medications, now),
+    [doses, medications, now]
+  );
+  const dailySpeech = useMemo(
+    () => buildDailySummarySpeech(doses, medications, futureDoses, now),
+    [doses, medications, futureDoses, now]
+  );
+  const takenProgress = dailySummary.total > 0
+    ? Math.round((dailySummary.taken / dailySummary.total) * 100)
+    : 0;
 
-  const hasMedications = medications.length > 0;
-  const dailySummary = getDailyDoseSummary(doses, medications);
+  function handleSpeakSummary() {
+    if (isSummarySpeaking) {
+      stopSpeaking();
+      setIsSummarySpeaking(false);
+      return;
+    }
+
+    setIsSummarySpeaking(
+      speakText(dailySpeech, { onEnd: () => setIsSummarySpeaking(false) })
+    );
+  }
 
   return (
-    <div className="space-y-5 pb-24">
-      <header className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-bold text-slate-500">{formatToday()}</p>
-          <h1 className="mt-1 text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
-            O que você precisa fazer agora?
+    <div className="mx-auto max-w-6xl space-y-7 pb-24">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 rounded-full bg-primary-light px-4 py-2 text-base font-extrabold text-primary-dark">
+            <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            {formatToday(now)}
+          </p>
+          <h1 className="mt-4 text-3xl font-black leading-tight text-main sm:text-4xl">
+            {hasMedications ? 'O que você precisa fazer agora?' : 'Vamos organizar seus remédios'}
           </h1>
+          <p className="mt-2 max-w-2xl text-base font-semibold leading-6 text-secondary-custom sm:text-lg">
+            {hasMedications
+              ? 'Veja o próximo horário e registre cada dose quando tomar.'
+              : 'Cadastre um remédio para começar a acompanhar seus horários.'}
+          </p>
         </div>
 
         {hasMedications && (
-          <button
-            type="button"
-            onClick={() => onNavigate('remedios')}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-blue-100 bg-white px-4 py-2.5 text-sm font-black text-blue-700 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          >
-            <Plus className="h-5 w-5" />
-            Adicionar remédio
-          </button>
+          <div className="flex flex-col gap-2 sm:w-64">
+            <button
+              type="button"
+              onClick={handleSpeakSummary}
+              aria-pressed={isSummarySpeaking}
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-custom bg-white px-4 py-3 text-base font-black text-primary-dark transition hover:bg-primary-light focus:outline-none focus:ring-4 focus:ring-blue-200"
+            >
+              {isSummarySpeaking ? (
+                <>
+                  <VolumeX className="h-5 w-5" aria-hidden="true" />
+                  Parar leitura
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                  Ouvir resumo de hoje
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={addMedication}
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-base font-black text-white shadow-sm transition hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-blue-200"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Cadastrar remédio
+            </button>
+          </div>
         )}
       </header>
 
-      <ProximaMedicacaoCard
-        doses={doses}
-        futureDoses={futureDoses}
-        medications={medications}
-        onToggleDoseStatus={onToggleDoseStatus}
-        onRequestSkip={onRequestSkip}
-        onUpdateDose={onUpdateDose}
-        onSnoozeDose={onSnoozeDose}
-      />
+      {hasMedications ? (
+        <div className="space-y-5">
+          <ProximaMedicacaoCard
+            doses={doses}
+            futureDoses={futureDoses}
+            medications={medications}
+            onToggleDoseStatus={onToggleDoseStatus}
+            onRequestSkip={onRequestSkip}
+            onUpdateDose={onUpdateDose}
+            onSnoozeDose={onSnoozeDose}
+          />
 
-      {hasMedications && (
-        <>
           <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,6 +391,22 @@ export default function InicioView({
               <p className="mt-2 text-sm font-semibold leading-5 text-slate-500">
                 Aqui você confere tudo o que aconteceu hoje. O cartão acima mostra a próxima ação.
               </p>
+              {dailySummary.total > 0 && (
+                <div
+                  className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-label="Progresso das doses de hoje"
+                  aria-valuemin={0}
+                  aria-valuemax={dailySummary.total}
+                  aria-valuenow={dailySummary.taken}
+                  aria-valuetext={`${dailySummary.taken} de ${dailySummary.total} doses tomadas`}
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width]"
+                    style={{ width: `${takenProgress}%` }}
+                  />
+                </div>
+              )}
             </div>
 
             {pendingDoses.length > 0 && (
@@ -343,7 +422,7 @@ export default function InicioView({
 
                 <div className="divide-y divide-slate-100">
                   {pendingDoses.map((dose) => (
-                    <DoseRow key={dose.id} dose={dose} status="pending" now={new Date()} onToggleDoseStatus={onToggleDoseStatus} onRequestSkip={onRequestSkip} />
+                    <DoseRow key={dose.id} dose={dose} status="pending" now={now} onToggleDoseStatus={onToggleDoseStatus} onRequestSkip={onRequestSkip} />
                   ))}
                 </div>
               </div>
@@ -362,7 +441,7 @@ export default function InicioView({
 
                 <div className="divide-y divide-slate-100">
                   {takenDoses.map((dose) => (
-                    <DoseRow key={dose.id} dose={dose} status="taken" now={new Date()} onToggleDoseStatus={onToggleDoseStatus} />
+                    <DoseRow key={dose.id} dose={dose} status="taken" now={now} onToggleDoseStatus={onToggleDoseStatus} />
                   ))}
                 </div>
               </div>
@@ -378,7 +457,7 @@ export default function InicioView({
 
                 <div className="divide-y divide-slate-100">
                   {skippedDoses.map((dose) => (
-                    <DoseRow key={dose.id} dose={dose} status="skipped" now={new Date()} onToggleDoseStatus={onToggleDoseStatus} />
+                    <DoseRow key={dose.id} dose={dose} status="skipped" now={now} onToggleDoseStatus={onToggleDoseStatus} />
                   ))}
                 </div>
               </div>
@@ -394,20 +473,54 @@ export default function InicioView({
           <FutureDaySummary
             futureDoses={futureDoses}
             medications={medications}
-            now={new Date()}
+            now={now}
           />
-        </>
-      )}
 
-      {!hasMedications && (
-        <button
-          type="button"
-          onClick={() => onNavigate('remedios')}
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-blue-600 px-5 py-4 text-lg font-black text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
-        >
-          <Plus className="h-6 w-6" />
-          Adicionar meu primeiro remédio
-        </button>
+        </div>
+      ) : (
+        <section className="grid overflow-hidden rounded-3xl border border-custom bg-white shadow-sm lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="flex min-h-56 items-center justify-center bg-primary-light p-8 sm:min-h-72">
+            <div className="relative flex h-36 w-36 items-center justify-center rounded-full bg-white text-primary-dark shadow-sm">
+              <Pill className="h-16 w-16" strokeWidth={1.8} aria-hidden="true" />
+              <div className="absolute -bottom-2 -right-3 flex h-12 w-12 items-center justify-center rounded-xl border-4 border-primary-light bg-primary text-white">
+                <Clock3 className="h-6 w-6" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center p-6 sm:p-8">
+            <p className="inline-flex w-fit items-center rounded-full bg-amber-50 px-3 py-1.5 text-base font-black text-amber-900">
+              Primeiro passo
+            </p>
+            <h2 className="mt-3 text-2xl font-black leading-tight text-main sm:text-3xl">
+              Adicione seu primeiro remédio
+            </h2>
+            <p className="mt-3 text-base font-semibold leading-6 text-secondary-custom sm:text-lg">
+              Deixe a caixa ou a receita por perto. Você vai informar:
+            </p>
+
+            <ul className="mt-4 flex flex-wrap gap-2 text-sm font-extrabold text-primary-dark">
+              {['Nome do remédio', 'Dose', 'Horários'].map((item) => (
+                <li key={item} className="rounded-lg border border-custom bg-surface-alt px-3 py-2">
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              onClick={addMedication}
+              className="mt-6 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-5 py-3 text-lg font-black text-white shadow-sm transition hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-blue-200 sm:w-fit"
+            >
+              <Plus className="h-6 w-6" aria-hidden="true" />
+              Cadastrar remédio
+            </button>
+
+            <p className="mt-4 text-sm font-semibold leading-5 text-secondary-custom">
+              Depois de salvar, seus horários aparecerão aqui.
+            </p>
+          </div>
+        </section>
       )}
     </div>
   );
