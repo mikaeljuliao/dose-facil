@@ -554,14 +554,14 @@ export default function HealthGuideView() {
   return (
     <div
       style={{
-        maxWidth: '640px',
-        margin: '0 auto',
+        width: '100%',
+        minWidth: 0,
         paddingBottom: '100px',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
       }}
-      className="animate-fade-in"
+      className="health-guide animate-fade-in"
     >
 
       <div
@@ -666,7 +666,7 @@ export default function HealthGuideView() {
           </p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="health-guide-topics">
           {filteredTopics.map((topic) => (
             <TopicCard
               key={topic.id}

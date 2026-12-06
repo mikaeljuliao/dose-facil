@@ -131,8 +131,8 @@ export default function HealthDiaryView() {
   return (
     <div
       style={{
-        maxWidth: '640px',
-        margin: '0 auto',
+        width: '100%',
+        minWidth: 0,
         paddingBottom: '100px',
         display: 'flex',
         flexDirection: 'column',
@@ -429,7 +429,7 @@ export default function HealthDiaryView() {
             </p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="health-diary-entries">
             {todayEntries.map((entry) => {
               const metric = METRICS.find((m) => m.id === entry.metricId);
               const Icon = metric?.icon || Heart;

@@ -26,7 +26,7 @@ export default function SaudeView() {
   const [activeSubTab, setActiveSubTab] = useState('guia');
 
   return (
-    <div className="animate-fade-in">
+    <div className="w-full min-w-0 animate-fade-in">
 
       <div
         className="health-tabs" style={{

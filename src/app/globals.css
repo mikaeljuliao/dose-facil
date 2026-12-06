@@ -338,6 +338,18 @@
   margin-top: 4px;
 }
 
+.health-guide-topics,
+.health-diary-entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.health-guide-topics > article,
+.health-diary-entries > .health-diary-entry {
+  min-width: 0;
+}
+
 .health-diary-history-toggle {
   width: 100%;
   display: flex;
@@ -510,6 +522,11 @@
 }
 
 @media (max-width: 640px) {
+  .health-guide-topics,
+  .health-diary-entries {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .health-diary-history-toggle {
     padding: 14px;
   }
