@@ -11,7 +11,7 @@ export default function RemediosView({
   const recentHistory = history.slice(0, 10);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       <MedicationListView
         medications={medications}
         onOpenAdd={onOpenAdd}

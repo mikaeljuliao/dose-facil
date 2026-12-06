@@ -27,35 +27,27 @@ export default function MedicationListView({
 
   return (
     <section className="space-y-4">
-      <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-600 text-white shadow-lg">
-        <div className="p-6 sm:p-7">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-              <Pill className="h-7 w-7" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl font-black leading-tight">Meus remédios</h1>
-              <p className="mt-1 text-sm font-semibold leading-5 text-white/80">
-                Aqui ficam os remédios que você cadastrou e os horários usados pelos lembretes.
-              </p>
-            </div>
+      <div className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-start gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+            <Pill className="h-7 w-7" aria-hidden="true" />
           </div>
-
-          <div className="mt-5 rounded-2xl bg-white/10 px-4 py-3">
-            <p className="text-sm font-bold leading-5 text-white">
-              Na página inicial, você vê o que precisa fazer agora. Aqui, você confere seus remédios e os horários deles.
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase tracking-wider text-blue-700">Organização</p>
+            <h1 className="mt-1 text-2xl font-black leading-tight text-slate-900">Meus remédios</h1>
+            <p className="mt-1 max-w-2xl text-sm font-semibold leading-5 text-slate-600">
+              Confira os horários cadastrados e ajuste as informações quando precisar.
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenAdd}
-            className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-lg font-black text-blue-700 shadow-md transition hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-white/40"
-          >
-            <Plus className="h-6 w-6" />
-            Adicionar remédio
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={onOpenAdd}
+          className="flex min-h-14 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-blue-700 px-5 py-4 text-base font-black text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200 sm:w-auto"
+        >
+          <Plus className="h-6 w-6" aria-hidden="true" />
+          Adicionar remédio
+        </button>
       </div>
 
       {isLoading ? (
@@ -78,8 +70,6 @@ export default function MedicationListView({
         <EmptyState
           title={searchTerm ? 'Nenhum remédio encontrado' : 'Nenhum remédio cadastrado'}
           description={searchTerm ? 'Tente buscar pelo nome do remédio ou pelo princípio ativo.' : 'Quando você adicionar um remédio, ele aparecerá aqui com os horários dos lembretes.'}
-          actionLabel="Adicionar remédio"
-          onAction={onOpenAdd}
         />
       ) : (
         <div className="space-y-3">
