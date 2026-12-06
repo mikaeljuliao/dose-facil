@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   Check,
-  ChevronDown,
-  ChevronUp,
-  CircleAlert,
   Clock3,
+  Pill,
   Plus,
   Volume2,
   VolumeX,
@@ -13,411 +11,18 @@ import {
 import ProximaMedicacaoCard from './ProximaMedicacaoCard';
 import {
   buildDailySummarySpeech,
-  formatClockTime,
-  getCalendarLabel,
   getDailyDoseSummary,
-  getReminderState,
-  isDoseForActiveMedication,
-  sortReminderStates,
 } from '../../utils/reminderEngine';
 import { speakText, stopSpeaking } from '../../utils/speech';
 
-function formatToday() {
-  const value = new Date().toLocaleDateString('pt-BR', {
+function formatToday(date) {
+  const label = date.toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
 
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function getDoseTime(dose) {
-  if (dose?.scheduledAt) {
-    const scheduledAt = new Date(dose.scheduledAt);
-
-    if (!Number.isNaN(scheduledAt.getTime())) {
-      return scheduledAt.getTime();
-    }
-  }
-
-  const [hours = 0, minutes = 0] = String(dose?.horario || '00:00')
-    .split(':')
-    .map(Number);
-
-  return (Number(hours) || 0) * 60 * 60000 + (Number(minutes) || 0) * 60000;
-}
-
-function DoseRow({ dose, status, now }) {
-  const target = getReminderState(dose, now).target;
-  const isTaken = status === 'taken';
-  const isSkipped = status === 'skipped';
-  const isDue = target.getTime() <= now.getTime();
-  const statusClass = isTaken
-    ? 'bg-emerald-100 text-emerald-700'
-    : isSkipped
-      ? 'bg-slate-100 text-slate-500'
-      : isDue
-        ? 'bg-amber-100 text-amber-700'
-        : 'bg-blue-100 text-blue-700';
-
-  return (
-    <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
-      <div className={'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ' + statusClass}>
-        {isTaken ? (
-          <Check className="h-5 w-5" strokeWidth={3} />
-        ) : isSkipped ? (
-          <CircleAlert className="h-5 w-5" />
-        ) : (
-          <Clock3 className="h-5 w-5" />
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-black text-slate-900">
-          {dose.medicationNome}
-        </p>
-        <p className="mt-0.5 text-sm font-semibold text-slate-500">
-          {dose.dosagem} · {formatClockTime(target)}
-        </p>
-      </div>
-
-      <span className={'shrink-0 rounded-full px-3 py-1.5 text-xs font-black ' + statusClass}>
-        {isTaken ? 'Tomada' : isSkipped ? 'Não tomada' : isDue ? 'Horário chegou' : 'Programada'}
-      </span>
-    </div>
-  );
-}
-
-function FutureDaySummary({ futureDoses, medications, now }) {
-  const nextDay = useMemo(() => {
-    const states = sortReminderStates(
-      futureDoses
-        .filter((dose) => isDoseForActiveMedication(dose, medications))
-        .filter((dose) => dose.status === 'pending')
-        .map((dose) => getReminderState(dose, now))
-    );
-
-    if (states.length === 0) return null;
-
-    const first = states[0];
-    const firstDate = first.target.toDateString();
-    const sameDay = states.filter(
-      (dose) => dose.target.toDateString() === firstDate
-    );
-
-    return {
-      label: getCalendarLabel(first.target, now),
-      count: sameDay.length,
-      nextDose: first,
-    };
-  }, [futureDoses, medications, now]);
-
-  if (!nextDay) return null;
-
-  return (
-    <section className="overflow-hidden rounded-3xl border border-blue-200 bg-white shadow-sm">
-      <div className="border-b border-blue-100 bg-gradient-to-br from-blue-50 via-white to-white px-5 py-5 sm:px-6">
-        <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-            <CalendarDays className="h-7 w-7" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-black uppercase tracking-wider text-blue-700">
-                Depois de hoje
-              </p>
-              <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-black text-blue-700">
-                {nextDay.count} dose{nextDay.count === 1 ? '' : 's'}
-              </span>
-            </div>
-
-            <h2 className="mt-1 text-2xl font-black text-slate-900">
-              {nextDay.label}
-            </h2>
-
-            <p className="mt-1 text-sm font-semibold leading-5 text-slate-600">
-              Seu próximo dia com lembretes já está programado.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-5 py-5 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Primeiro lembrete
-              </p>
-              <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
-                {formatClockTime(nextDay.nextDose.target)}
-              </p>
-            </div>
-
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
-              <Clock3 className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="mt-4 border-t border-slate-200 pt-4">
-            <p className="text-base font-black text-slate-900">
-              {nextDay.nextDose.medicationNome}
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-slate-500">
-              {nextDay.nextDose.dosagem}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-blue-50 px-4 py-3">
-          <CalendarDays className="h-5 w-5 shrink-0 text-blue-700" />
-          <p className="text-sm font-bold leading-5 text-blue-900">
-            As demais doses desse dia ficam programadas automaticamente.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function DailySummaryCard({
-  doses,
-  medications,
-  futureDoses,
-  now,
-}) {
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-
-  useEffect(() => () => stopSpeaking(), []);
-
-  const activeDoses = useMemo(
-    () => doses.filter((dose) => isDoseForActiveMedication(dose, medications)),
-    [doses, medications]
-  );
-  const pendingDoses = useMemo(
-    () =>
-      sortReminderStates(
-        activeDoses
-          .filter((dose) => dose.status === 'pending')
-          .map((dose) => getReminderState(dose, now))
-      ),
-    [activeDoses, now]
-  );
-  const dueDoses = pendingDoses.filter((dose) => dose.remainingMs <= 0);
-  const laterDoses = pendingDoses.filter((dose) => dose.remainingMs > 0);
-  const takenDoses = useMemo(
-    () =>
-      activeDoses
-        .filter((dose) => dose.status === 'taken')
-        .sort((a, b) => getDoseTime(b) - getDoseTime(a)),
-    [activeDoses]
-  );
-  const skippedDoses = useMemo(
-    () =>
-      activeDoses
-        .filter((dose) => dose.status === 'skipped')
-        .sort((a, b) => getDoseTime(b) - getDoseTime(a)),
-    [activeDoses]
-  );
-
-  const dailySummary = getDailyDoseSummary(doses, medications, now);
-  const takenProgress = dailySummary.total > 0
-    ? Math.round((dailySummary.taken / dailySummary.total) * 100)
-    : 0;
-  const speechSummary = buildDailySummarySpeech(doses, medications, futureDoses, now);
-
-  function handleSpeak() {
-    if (isSpeaking) {
-      stopSpeaking();
-      setIsSpeaking(false);
-      return;
-    }
-
-    setIsSpeaking(
-      speakText(speechSummary, { onEnd: () => setIsSpeaking(false) })
-    );
-  }
-
-  return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="space-y-4 px-5 py-5 sm:px-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-              Controle de hoje
-            </p>
-            <h2 className="mt-1 text-xl font-black text-slate-900">
-              {dailySummary.total === 0
-                ? 'Nenhuma dose programada hoje'
-                : `${dailySummary.taken} de ${dailySummary.total} doses tomadas`}
-            </h2>
-          </div>
-          <span className="shrink-0 rounded-xl bg-blue-50 px-3 py-2 text-sm font-black text-blue-800">
-            {dailySummary.total === 0
-              ? 'Sem doses hoje'
-              : `${dailySummary.pending} restantes`}
-          </span>
-        </div>
-
-        {dailySummary.total > 0 ? (
-          <>
-            <div
-              className="h-3 overflow-hidden rounded-full bg-slate-100"
-              role="progressbar"
-              aria-label="Progresso das doses de hoje"
-              aria-valuemin={0}
-              aria-valuemax={dailySummary.total}
-              aria-valuenow={dailySummary.taken}
-              aria-valuetext={`${dailySummary.taken} de ${dailySummary.total} doses tomadas`}
-            >
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-[width]"
-                style={{ width: `${takenProgress}%` }}
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2 text-sm font-bold">
-              <span className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800">
-                {dailySummary.taken} tomadas
-              </span>
-              {dueDoses.length > 0 && (
-                <span className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">
-                  {dueDoses.length} no horário
-                </span>
-              )}
-              {laterDoses.length > 0 && (
-                <span className="rounded-xl bg-blue-50 px-3 py-2 text-blue-800">
-                  {laterDoses.length} mais tarde
-                </span>
-              )}
-              {dailySummary.skipped > 0 && (
-                <span className="rounded-xl bg-slate-100 px-3 py-2 text-slate-700">
-                  {dailySummary.skipped} não tomada{dailySummary.skipped === 1 ? '' : 's'}
-                </span>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="text-sm font-semibold text-slate-600">
-            Não há doses programadas para hoje. Confira a próxima data na agenda.
-          </p>
-        )}
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={handleSpeak}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-blue-100 bg-blue-50 px-4 py-3 text-base font-black text-blue-800 hover:bg-blue-100 focus:outline-none focus:ring-4 focus:ring-blue-200 sm:w-auto"
-          >
-            {isSpeaking ? (
-              <>
-                <VolumeX className="h-5 w-5" aria-hidden="true" />
-                Parar leitura
-              </>
-            ) : (
-              <>
-                <Volume2 className="h-5 w-5" aria-hidden="true" />
-                Ouvir resumo do dia
-              </>
-            )}
-          </button>
-        </div>
-
-        {dailySummary.total > 0 && (
-          <button
-            type="button"
-            onClick={() => setIsDetailsOpen((isOpen) => !isOpen)}
-            aria-expanded={isDetailsOpen}
-            aria-controls={isDetailsOpen ? 'daily-dose-details' : undefined}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-left text-base font-black text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100"
-          >
-            <span>
-              {isDetailsOpen
-                ? 'Ocultar horários'
-                : `Ver programação do dia (${dailySummary.total})`}
-            </span>
-            {isDetailsOpen
-              ? <ChevronUp className="h-5 w-5 shrink-0" aria-hidden="true" />
-              : <ChevronDown className="h-5 w-5 shrink-0" aria-hidden="true" />}
-          </button>
-        )}
-      </div>
-
-      {isDetailsOpen && dailySummary.total > 0 && (
-        <div id="daily-dose-details" className="border-t border-slate-100">
-          {dueDoses.length > 0 && (
-            <div className="border-b border-slate-100">
-              <div className="bg-amber-50 px-5 py-3 sm:px-6">
-                <p className="text-sm font-black text-amber-900">
-                  Horário do lembrete chegou
-                </p>
-                <p className="mt-0.5 text-xs font-semibold text-amber-800">
-                  Se você já tomou, registre no cartão logo abaixo.
-                </p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {dueDoses.map((dose) => (
-                  <DoseRow key={dose.id} dose={dose} status="pending" now={now} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {laterDoses.length > 0 && (
-            <div className="border-b border-slate-100">
-              <div className="bg-blue-50 px-5 py-3 sm:px-6">
-                <p className="text-sm font-black text-blue-900">
-                  Programadas para mais tarde
-                </p>
-                <p className="mt-0.5 text-xs font-semibold text-blue-800">
-                  O horário ainda não chegou. Não é preciso registrar agora.
-                </p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {laterDoses.map((dose) => (
-                  <DoseRow key={dose.id} dose={dose} status="pending" now={now} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {takenDoses.length > 0 && (
-            <div className="border-b border-slate-100">
-              <div className="bg-emerald-50 px-5 py-3 sm:px-6">
-                <p className="text-sm font-black text-emerald-900">Já tomadas</p>
-                <p className="mt-0.5 text-xs font-semibold text-emerald-800">
-                  Estas doses já foram registradas como tomadas hoje.
-                </p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {takenDoses.map((dose) => (
-                  <DoseRow key={dose.id} dose={dose} status="taken" now={now} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {skippedDoses.length > 0 && (
-            <div>
-              <div className="bg-slate-50 px-5 py-3 sm:px-6">
-                <p className="text-sm font-black text-slate-700">
-                  Marcadas como não tomadas
-                </p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {skippedDoses.map((dose) => (
-                  <DoseRow key={dose.id} dose={dose} status="skipped" now={now} />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export default function InicioView({
@@ -431,69 +36,217 @@ export default function InicioView({
   onOpenAddMedication,
 }) {
   const [now, setNow] = useState(() => new Date());
+  const [isSummarySpeaking, setIsSummarySpeaking] = useState(false);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(intervalId);
   }, []);
 
+  useEffect(() => () => stopSpeaking(), []);
+
   const hasMedications = medications.length > 0;
   const addMedication = onOpenAddMedication || (() => onNavigate('remedios'));
+  const dailySummary = useMemo(
+    () => getDailyDoseSummary(doses, medications, now),
+    [doses, medications, now]
+  );
+  const dailySpeech = useMemo(
+    () => buildDailySummarySpeech(doses, medications, futureDoses, now),
+    [doses, medications, futureDoses, now]
+  );
+  const takenProgress = dailySummary.total > 0
+    ? Math.round((dailySummary.taken / dailySummary.total) * 100)
+    : 0;
+
+  function handleSpeakSummary() {
+    if (isSummarySpeaking) {
+      stopSpeaking();
+      setIsSummarySpeaking(false);
+      return;
+    }
+
+    setIsSummarySpeaking(
+      speakText(dailySpeech, { onEnd: () => setIsSummarySpeaking(false) })
+    );
+  }
 
   return (
-    <div className="space-y-5 pb-24">
-      <header className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-bold text-slate-500">{formatToday()}</p>
-          <h1 className="mt-1 text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
-            O que você precisa fazer agora?
+    <div className="mx-auto max-w-6xl space-y-7 pb-24">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 rounded-full bg-primary-light px-4 py-2 text-base font-extrabold text-primary-dark">
+            <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            {formatToday(now)}
+          </p>
+          <h1 className="mt-4 text-3xl font-black leading-tight text-main sm:text-4xl">
+            {hasMedications ? 'O que você precisa fazer agora?' : 'Vamos organizar seus remédios'}
           </h1>
+          <p className="mt-2 max-w-2xl text-base font-semibold leading-6 text-secondary-custom sm:text-lg">
+            {hasMedications
+              ? 'Veja o próximo horário e registre cada dose quando tomar.'
+              : 'Cadastre um remédio para começar a acompanhar seus horários.'}
+          </p>
         </div>
 
         {hasMedications && (
-          <button
-            type="button"
-            onClick={addMedication}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-blue-100 bg-white px-4 py-2.5 text-sm font-black text-blue-700 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          >
-            <Plus className="h-5 w-5" />
-            Adicionar remédio
-          </button>
+          <div className="flex flex-col gap-2 sm:w-64">
+            <button
+              type="button"
+              onClick={handleSpeakSummary}
+              aria-pressed={isSummarySpeaking}
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-custom bg-white px-4 py-3 text-base font-black text-primary-dark transition hover:bg-primary-light focus:outline-none focus:ring-4 focus:ring-blue-200"
+            >
+              {isSummarySpeaking ? (
+                <>
+                  <VolumeX className="h-5 w-5" aria-hidden="true" />
+                  Parar leitura
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                  Ouvir resumo de hoje
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={addMedication}
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-base font-black text-white shadow-sm transition hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-blue-200"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Cadastrar remédio
+            </button>
+          </div>
         )}
       </header>
 
-      <ProximaMedicacaoCard
-        doses={doses}
-        futureDoses={futureDoses}
-        medications={medications}
-        onToggleDoseStatus={onToggleDoseStatus}
-        onUpdateDose={onUpdateDose}
-        onSnoozeDose={onSnoozeDose}
-      />
-
       {hasMedications ? (
-        <>
-          <DailySummaryCard
+        <div className="space-y-5">
+          <ProximaMedicacaoCard
             doses={doses}
             futureDoses={futureDoses}
             medications={medications}
-            now={now}
+            onToggleDoseStatus={onToggleDoseStatus}
+            onUpdateDose={onUpdateDose}
+            onSnoozeDose={onSnoozeDose}
           />
-          <FutureDaySummary
-            futureDoses={futureDoses}
-            medications={medications}
-            now={now}
-          />
-        </>
+
+          <section
+            aria-labelledby="daily-progress-heading"
+            className="rounded-3xl border border-custom bg-white p-5 shadow-sm sm:p-7"
+          >
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary-dark">
+                {dailySummary.total > 0 && dailySummary.pending === 0 ? (
+                  <Check className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
+                ) : (
+                  <Clock3 className="h-6 w-6" aria-hidden="true" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-extrabold uppercase tracking-wide text-secondary-custom">
+                  Resumo de hoje
+                </p>
+                <h2
+                  id="daily-progress-heading"
+                  className="mt-1 text-xl font-black leading-tight text-main"
+                >
+                  {dailySummary.total === 0
+                    ? 'Nenhuma dose marcada para hoje'
+                    : `${dailySummary.taken} de ${dailySummary.total} doses tomadas`}
+                </h2>
+              </div>
+            </div>
+
+            {dailySummary.total > 0 ? (
+              <>
+                <div
+                  className="mt-5 h-4 overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-label="Progresso das doses de hoje"
+                  aria-valuemin={0}
+                  aria-valuemax={dailySummary.total}
+                  aria-valuenow={dailySummary.taken}
+                  aria-valuetext={`${dailySummary.taken} de ${dailySummary.total} doses tomadas`}
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width]"
+                    style={{ width: `${takenProgress}%` }}
+                  />
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-base font-extrabold text-emerald-900">
+                    <span>Tomadas</span>
+                    <span>{dailySummary.taken}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-950">
+                    <span>Ainda faltam</span>
+                    <span>{dailySummary.pending}</span>
+                  </div>
+                  {dailySummary.skipped > 0 && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-100 px-4 py-3 text-base font-extrabold text-slate-800">
+                      <span>Não tomadas</span>
+                      <span>{dailySummary.skipped}</span>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-4 text-sm font-semibold leading-5 text-secondary-custom">
+                  O cartão acima mostra a próxima dose pendente.
+                </p>
+              </>
+            ) : (
+              <p className="mt-4 text-base font-semibold leading-6 text-secondary-custom">
+                Se houver um próximo horário, ele aparecerá no cartão acima.
+              </p>
+            )}
+          </section>
+        </div>
       ) : (
-        <button
-          type="button"
-          onClick={addMedication}
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-blue-600 px-5 py-4 text-lg font-black text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
-        >
-          <Plus className="h-6 w-6" />
-          Adicionar meu primeiro remédio
-        </button>
+        <section className="grid overflow-hidden rounded-3xl border border-custom bg-white shadow-sm lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="flex min-h-56 items-center justify-center bg-primary-light p-8 sm:min-h-72">
+            <div className="relative flex h-36 w-36 items-center justify-center rounded-full bg-white text-primary-dark shadow-sm">
+              <Pill className="h-16 w-16" strokeWidth={1.8} aria-hidden="true" />
+              <div className="absolute -bottom-2 -right-3 flex h-12 w-12 items-center justify-center rounded-xl border-4 border-primary-light bg-primary text-white">
+                <Clock3 className="h-6 w-6" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center p-6 sm:p-8">
+            <p className="inline-flex w-fit items-center rounded-full bg-amber-50 px-3 py-1.5 text-base font-black text-amber-900">
+              Primeiro passo
+            </p>
+            <h2 className="mt-3 text-2xl font-black leading-tight text-main sm:text-3xl">
+              Adicione seu primeiro remédio
+            </h2>
+            <p className="mt-3 text-base font-semibold leading-6 text-secondary-custom sm:text-lg">
+              Deixe a caixa ou a receita por perto. Você vai informar:
+            </p>
+
+            <ul className="mt-4 flex flex-wrap gap-2 text-sm font-extrabold text-primary-dark">
+              {['Nome do remédio', 'Dose', 'Horários'].map((item) => (
+                <li key={item} className="rounded-lg border border-custom bg-surface-alt px-3 py-2">
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              onClick={addMedication}
+              className="mt-6 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-5 py-3 text-lg font-black text-white shadow-sm transition hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-blue-200 sm:w-fit"
+            >
+              <Plus className="h-6 w-6" aria-hidden="true" />
+              Cadastrar remédio
+            </button>
+
+            <p className="mt-4 text-sm font-semibold leading-5 text-secondary-custom">
+              Depois de salvar, seus horários aparecerão aqui.
+            </p>
+          </div>
+        </section>
       )}
     </div>
   );
