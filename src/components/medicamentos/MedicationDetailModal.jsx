@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
 import { Pill, BookOpenText, Calendar, Clock3, Utensils, Info, Pencil } from 'lucide-react';
@@ -11,7 +12,16 @@ const MEAL_LABELS = {
   depois: 'Depois da refeição',
 };
 
-export default function MedicationDetailModal({ isOpen, onClose, medication, onOpenOfficialInfo, onEdit }) {
+export default function MedicationDetailModal({
+  isOpen,
+  onClose,
+  medication,
+  onOpenOfficialInfo,
+  onEdit,
+  onRegisterUse,
+}) {
+  const [isConfirmingUse, setIsConfirmingUse] = useState(false);
+
   if (!medication) return null;
 
   const officialMatch = OFFICIAL_MEDICINES.find(
@@ -19,11 +29,15 @@ export default function MedicationDetailModal({ isOpen, onClose, medication, onO
   );
   const horarios = Array.isArray(medication.horarios) ? medication.horarios : [];
   const isAsNeeded = medication.tipoUso === 'as_needed';
+  const handleClose = () => {
+    setIsConfirmingUse(false);
+    onClose();
+  };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Meu medicamento">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Meu medicamento">
       <div className="mb-4 flex gap-2">
-        <button type="button" onClick={() => onEdit(medication)} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200">
+        <button type="button" onClick={() => { setIsConfirmingUse(false); onEdit(medication); }} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200">
           <Pencil className="h-4 w-4" />
           Editar informações
         </button>
@@ -45,7 +59,7 @@ export default function MedicationDetailModal({ isOpen, onClose, medication, onO
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3">
             <span className="mb-1 block text-xs font-bold text-slate-400">Dose por vez</span>
-            <span className="text-base font-black text-slate-900">{medication.dosagem || String(medication.quantidadePorDose || 1) + ' ' + (medication.unidadeDose || 'unidade')}</span>
+            <span className="text-base font-black text-slate-900">{medication.dosagem || (medication.quantidadePorDose && medication.unidadeDose ? String(medication.quantidadePorDose) + ' ' + medication.unidadeDose : 'Não informada')}</span>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-3">
             <span className="mb-1 block text-xs font-bold text-slate-400">Concentração</span>
@@ -68,8 +82,8 @@ export default function MedicationDetailModal({ isOpen, onClose, medication, onO
           <div className="mb-3 flex items-center gap-2">
             <Clock3 className="h-5 w-5 text-blue-600" />
             <div>
-              <h5 className="text-base font-extrabold text-slate-900">Como usar no DoseFácil</h5>
-              <p className="text-xs font-semibold text-slate-500">Informações cadastradas para os lembretes</p>
+              <h5 className="text-base font-extrabold text-slate-900">Informações do lembrete</h5>
+              <p className="text-xs font-semibold text-slate-500">Confira estes dados na receita ou embalagem</p>
             </div>
           </div>
           {isAsNeeded ? (
@@ -77,9 +91,42 @@ export default function MedicationDetailModal({ isOpen, onClose, medication, onO
               <p className="text-base font-black text-slate-900">Quando precisar</p>
               <p className="mt-1 text-sm font-semibold text-slate-500">Este remédio não possui alarme fixo.</p>
               {medication.condicaoUso && <p className="mt-3 text-sm font-bold text-slate-800">Quando usar: {medication.condicaoUso}</p>}
-              <button type="button" onClick={() => onRegisterUse(medication)} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-black text-white hover:bg-amber-700 focus:outline-none focus:ring-4 focus:ring-amber-200">
-                Registrar uso agora
-              </button>
+              {isConfirmingUse ? (
+                <div className="mt-4 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3" role="group" aria-label="Confirmar uso do remédio">
+                  <p className="text-sm font-bold text-amber-950">
+                    Você confirma que já usou {medication.nome}?
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onRegisterUse(medication);
+                        setIsConfirmingUse(false);
+                      }}
+                      disabled={!onRegisterUse}
+                      className="min-h-12 rounded-xl bg-amber-700 px-3 py-2 text-sm font-black text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-amber-200"
+                    >
+                      Sim, registrar uso
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsConfirmingUse(false)}
+                      className="min-h-12 rounded-xl border-2 border-amber-300 bg-white px-3 py-2 text-sm font-black text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-amber-200"
+                    >
+                      Voltar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingUse(true)}
+                  disabled={!onRegisterUse}
+                  className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-black text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-amber-200"
+                >
+                  Registrar uso agora
+                </button>
+              )}
               {(medication.intervaloMinimoHoras || medication.limiteDosesDia) && (
                 <p className="mt-1 text-sm font-semibold text-slate-600">
                   {medication.intervaloMinimoHoras ? 'Intervalo mínimo: ' + medication.intervaloMinimoHoras + 'h' : ''}
