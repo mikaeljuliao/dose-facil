@@ -14,6 +14,7 @@ import AjudaView from './components/ajuda/AjudaView';
 import MedicationDetailModal from './components/medicamentos/MedicationDetailModal';
 import QuickReminderModal from './components/medicamentos/QuickReminderModal';
 import EmergencyContactsView from './components/saude/EmergencyContactsView';
+import AccountModal from './components/auth/AccountModal';
 
 import {
   getStoredMedications,
@@ -28,6 +29,13 @@ import {
 } from './utils/storage';
 import { getLocalDateString } from './utils/reminderEngine';
 import { generateDosesForDate, isSameMedication } from './utils/businessLogic';
+import {
+  fetchAccountSession,
+  fetchApiState,
+  getLocalApiState,
+  logoutAccount,
+  saveApiState,
+} from './utils/apiSync';
 
 export default function App() {
   const [medications, setMedications] = useState([]);
@@ -38,12 +46,152 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('inicio');
   const [isLargeText, setIsLargeText] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [accountUser, setAccountUser] = useState(null);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [accountModalMode, setAccountModalMode] = useState('login');
+  const [showAccountBanner, setShowAccountBanner] = useState(false);
 
   useEffect(() => {
-    setMedications(getStoredMedications());
-    setTreatments(getStoredTreatments());
-    setHistory(getStoredHistory());
-    setIsLoading(false);
+    let cancelled = false;
+
+    const checkAccount = async () => {
+      try {
+        const session = await fetchAccountSession();
+        if (!cancelled) setAccountUser(session.authenticated ? session.user : null);
+      } catch (error) {
+        console.error('Não foi possível consultar a conta:', error);
+      }
+
+      if (!cancelled && !localStorage.getItem('dosefacil_account_prompt_seen')) {
+        setShowAccountBanner(true);
+      }
+    };
+
+    checkAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const dismissAccountPrompt = () => {
+    localStorage.setItem('dosefacil_account_prompt_seen', 'true');
+    setShowAccountBanner(false);
+  };
+
+  const openAccountModal = (mode = 'login') => {
+    dismissAccountPrompt();
+    setAccountModalMode(mode);
+    setIsAccountModalOpen(true);
+  };
+
+  const hasAnyStateData = (state) => [
+    state?.medications,
+    state?.treatments,
+    state?.history,
+    state?.healthMeasurements,
+    state?.emergencyContacts,
+    Object.values(state?.doses || {}).flat(),
+  ].some((items) => Array.isArray(items) && items.length > 0);
+
+  const applyRemoteState = (remote) => {
+    localStorage.setItem('dosefacil_medications', JSON.stringify(remote.medications || []));
+    localStorage.setItem('dosefacil_treatments', JSON.stringify(remote.treatments || []));
+    localStorage.setItem('dosefacil_history', JSON.stringify(remote.history || []));
+    localStorage.setItem('dosefacil_health_diary', JSON.stringify(remote.healthMeasurements || []));
+    localStorage.setItem('dosefacil_emergency_contacts', JSON.stringify(remote.emergencyContacts || []));
+    localStorage.setItem('dosefacil_doses', JSON.stringify(remote.doses || {}));
+    setMedications(remote.medications || []);
+    setTreatments(remote.treatments || []);
+    setHistory(remote.history || []);
+    setDoses(getStoredDoses(selectedDate));
+  };
+
+  const handleAccountSuccess = async (user, mode) => {
+    setAccountUser(user);
+    const remote = await fetchApiState();
+    const localState = getLocalApiState();
+
+    if (hasAnyStateData(remote)) {
+      applyRemoteState(remote);
+    } else if (hasAnyStateData(localState)) {
+      await saveApiState(localState);
+      const updatedRemote = await fetchApiState();
+      applyRemoteState(updatedRemote);
+    } else {
+      applyRemoteState(remote);
+    }
+
+    showToast(
+      mode === 'register'
+        ? `Conta criada com sucesso! Bem-vindo(a), ${user.name}.`
+        : `Bem-vindo(a) de volta, ${user.name}!`,
+      'success'
+    );
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logoutAccount();
+      [
+        'dosefacil_medications',
+        'dosefacil_treatments',
+        'dosefacil_history',
+        'dosefacil_health_diary',
+        'dosefacil_emergency_contacts',
+        'dosefacil_doses',
+      ].forEach((key) => localStorage.removeItem(key));
+      setAccountUser(null);
+      window.location.reload();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initializeData = async () => {
+      setMedications(getStoredMedications());
+      setTreatments(getStoredTreatments());
+      setHistory(getStoredHistory());
+
+      try {
+        const remote = await fetchApiState();
+        if (cancelled) return;
+
+        const hasRemoteData = [
+          remote.medications,
+          remote.treatments,
+          remote.history,
+          remote.healthMeasurements,
+          remote.emergencyContacts,
+          Object.values(remote.doses || {}).flat(),
+        ].some((items) => Array.isArray(items) && items.length > 0);
+
+        if (hasRemoteData) {
+          localStorage.setItem('dosefacil_medications', JSON.stringify(remote.medications || []));
+          localStorage.setItem('dosefacil_treatments', JSON.stringify(remote.treatments || []));
+          localStorage.setItem('dosefacil_history', JSON.stringify(remote.history || []));
+          localStorage.setItem('dosefacil_health_diary', JSON.stringify(remote.healthMeasurements || []));
+          localStorage.setItem('dosefacil_emergency_contacts', JSON.stringify(remote.emergencyContacts || []));
+          localStorage.setItem('dosefacil_doses', JSON.stringify(remote.doses || {}));
+          setMedications(remote.medications || []);
+          setTreatments(remote.treatments || []);
+          setHistory(remote.history || []);
+        } else {
+          await saveApiState(getLocalApiState());
+        }
+      } catch (error) {
+        console.error('Não foi possível sincronizar com a API:', error);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    initializeData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const futureDoses = useMemo(() => {
@@ -78,6 +226,18 @@ export default function App() {
   useEffect(() => {
     setDoses(getStoredDoses(selectedDate));
   }, [selectedDate, treatments]);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const timeoutId = window.setTimeout(() => {
+      saveApiState(getLocalApiState()).catch((error) => {
+        console.error('Não foi possível salvar no banco:', error);
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [medications, treatments, history, doses, isLoading]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -542,6 +702,9 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onEmergency={() => setActiveTab('emergencia')}
+        accountUser={accountUser}
+        onAccount={openAccountModal}
+        onLogout={handleLogout}
       />
       <main
         id="conteudo-principal"
@@ -550,7 +713,25 @@ export default function App() {
           activeTab === 'saude' || activeTab === 'emergencia' ? 'health-theme' : ''
         }`}
       >
-        <div className="mb-5 flex justify-end">
+        <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3">
+          {accountUser ? (
+            <div
+              className="inline-flex min-h-12 items-center gap-2.5 rounded-[0.85rem] border border-emerald-200 bg-white px-3.5 py-2"
+              aria-label="Conta conectada"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+                {String(accountUser.name || 'U').trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="text-sm font-black text-slate-900">
+                Olá, {accountUser.name}!
+              </span>
+              <span className="hidden text-xs font-semibold text-emerald-700 sm:inline">
+                · Sincronizado
+              </span>
+            </div>
+          ) : (
+            <div />
+          )}
           <button
             type="button"
             onClick={() => setIsLargeText((current) => !current)}
@@ -561,6 +742,39 @@ export default function App() {
             {isLargeText ? 'Texto normal' : 'Aumentar texto'}
           </button>
         </div>
+        {showAccountBanner && !accountUser && (
+          <section className="mx-auto mb-5 flex max-w-6xl flex-col gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Salvar dados em uma conta">
+            <div>
+              <p className="text-base font-black text-blue-950">Quer guardar seus dados em uma conta?</p>
+              <p className="mt-1 text-sm font-semibold leading-5 text-blue-800">
+                Entre ou crie sua conta para sincronizar seus remédios em outros dispositivos, ou continue sem login e faça isso depois.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <button
+                type="button"
+                onClick={() => openAccountModal('login')}
+                className="min-h-12 rounded-xl bg-blue-700 px-4 text-sm font-black text-white transition-colors hover:bg-blue-800"
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                onClick={() => openAccountModal('register')}
+                className="min-h-12 rounded-xl border-2 border-blue-300 bg-white px-4 text-sm font-black text-blue-900 transition-colors hover:bg-blue-100"
+              >
+                Criar conta
+              </button>
+              <button
+                type="button"
+                onClick={dismissAccountPrompt}
+                className="min-h-12 rounded-xl px-4 text-sm font-black text-blue-800 transition-colors hover:bg-blue-100"
+              >
+                Continuar sem conta
+              </button>
+            </div>
+          </section>
+        )}
         {isLoading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center" role="status" aria-live="polite">
             <p className="text-lg font-bold text-slate-800">Carregando seus lembretes...</p>
@@ -694,6 +908,12 @@ export default function App() {
           </div>
         </Modal>
       )}
+      <AccountModal
+        isOpen={isAccountModalOpen}
+        onClose={() => setIsAccountModalOpen(false)}
+        onSuccess={handleAccountSuccess}
+        initialMode={accountModalMode}
+      />
     </div>
   );
 }
