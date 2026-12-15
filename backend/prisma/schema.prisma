@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  medications       Medication[]
+  treatments        Treatment[]
+  doses             Dose[]
+  historyEntries    HistoryEntry[]
+  healthMeasurements HealthMeasurement[]
+  emergencyContacts EmergencyContact[]
+}
+
+model Medication {
+  id        String   @id
+  name      String
+  details   Json
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Treatment {
+  id        String   @id
+  name      String
+  details   Json
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Dose {
+  id         String   @id
+  localDate  String
+  status     String
+  details    Json
+  ownerId    String?
+  owner      User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([localDate])
+  @@index([status])
+}
+
+model HistoryEntry {
+  id        String   @id
+  details   Json
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HealthMeasurement {
+  id        String   @id
+  metricId  String
+  measuredAt DateTime
+  details   Json
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([metricId, measuredAt])
+}
+
+model EmergencyContact {
+  id        String   @id
+  name      String
+  phone     String
+  category  String
+  details   Json
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
