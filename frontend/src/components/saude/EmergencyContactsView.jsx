@@ -10,6 +10,7 @@ import {
   Edit2,
   X,
 } from 'lucide-react';
+import { isApiAuthenticated, saveApiState } from '../../utils/apiSync';
 
 const STORAGE_KEY = 'dosefacil_emergency_contacts';
 
@@ -51,6 +52,12 @@ function getStored() {
 
 function saveStored(contacts) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts));
+  if (!isApiAuthenticated()) return;
+  saveApiState({
+    emergencyContacts: contacts,
+  }).catch((error) => {
+    console.error('Não foi possível sincronizar contatos:', error);
+  });
 }
 
 function normalizePhoneNumber(phone) {

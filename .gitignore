@@ -8,6 +8,11 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.env
+.env.local
+backend/.env
+backend/data/store.json
+backend/prisma/generated
 *.local
 
 # Editor directories and files

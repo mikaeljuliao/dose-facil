@@ -1,31 +1,11 @@
 {
-  "name": "lembre-med-react",
+  "name": "dosefacil",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "lint": "eslint .",
-    "test": "vitest run",
-    "start": "next start"
-  },
-  "dependencies": {
-    "lucide-react": "^1.48.0",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
-    "next": "^16.0.0"
+    "dev": "concurrently -n API,WEB -c blue,green \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install"
   },
   "devDependencies": {
-    "@eslint/js": "^9.36.0",
-    "@types/react": "^19.1.13",
-    "@types/react-dom": "^19.1.9",
-    "eslint": "^9.36.0",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^16.4.0",
-    "postcss": "^8.5.6",
-    "tailwindcss": "^4.1.13",
-    "vitest": "^4.1.11",
-    "@tailwindcss/postcss": "^4.1.13"
+    "concurrently": "^9.2.1"
   }
 }

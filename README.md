@@ -1,67 +1,52 @@
 # DoseFácil
 
-Aplicação web para organização de medicamentos e acompanhamento de cuidados de saúde, desenvolvida com foco em **simplicidade, acessibilidade e usabilidade**.
+Aplicação dividida em duas partes:
 
-O DoseFácil permite cadastrar medicamentos, configurar lembretes de uso, acompanhar a próxima medicação e registrar medidas de saúde em uma interface pensada para reduzir a complexidade durante o uso.
+- `frontend/`: Next.js e interface React
+- `backend/`: API Node.js simples com Express
 
-## Funcionalidades
+Esta implementação não usa banco externo, ORM ou login. A API persiste os dados em `backend/data/store.json`.
 
-- Cadastro e gerenciamento de medicamentos e tratamentos
-- Lembretes por horário, intervalo ou uso conforme necessidade
-- Visualização da próxima medicação e confirmação de doses
-- Autocomplete para facilitar o cadastro de medicamentos
-- Registro de pressão arterial, temperatura, glicemia e peso
-- Orientações sobre sintomas e cuidados de saúde
-- Contatos de emergência com acionamento direto por telefone
-- Menu lateral visível no desktop e navegação por abas em dispositivos móveis
-- Texto ampliável, navegação por teclado e atalho para o conteúdo principal
-- Persistência local dos dados no navegador
+## Banco PostgreSQL
 
-## Tecnologias
+Esta versão usa Prisma com PostgreSQL. Não há Docker nem banco criado automaticamente.
 
-- **Next.js 16**
-- **React 19**
-- **Tailwind CSS 4**
-- **JavaScript (ES6+)**
-- **Lucide React**
-- **Vitest**
-- **ESLint**
+Crie o PostgreSQL em um provedor (como Supabase ou Neon) ou instale PostgreSQL diretamente no computador. Depois, configure `DATABASE_URL` em `.env` e execute:
 
-## Arquitetura
+```powershell
+Copy-Item .env.example .env
+npm --prefix backend install
+npm --prefix backend run db:generate
+npm --prefix backend run db:migrate
+```
 
-O projeto utiliza o **Next.js App Router**, com componentes React organizados por domínio e uma camada de utilitários responsável pelas regras de negócio, persistência e lógica dos lembretes.
+O último comando cria e aplica a migration inicial no banco configurado.
 
-A aplicação foi estruturada para manter separadas:
+## Executar
 
-- Interface e componentes
-- Regras de negócio
-- Persistência de dados
-- Lógica temporal dos lembretes
-- Conteúdo de saúde
+Opcionalmente, crie `.env` na raiz apenas para configurar o endereço da API:
 
-## Qualidade e boas práticas
+```text
+DOSEFACIL_API_URL=http://localhost:4000
+```
 
-- Componentização por responsabilidade
-- Layout responsivo e mobile-first
-- Acessibilidade e áreas de toque adequadas
-- Validação com ESLint
-- Testes automatizados com Vitest
-- Código sem dependências desnecessárias
-- Persistência local sem necessidade de backend para o uso atual
+Instale e execute:
 
-## Documentação do produto
-
-- [Requisitos funcionais e regras de negócio](./docs/functional-specification.md)
-- [Requisitos não funcionais](./docs/non-functional-requirements.md)
-
-## Executar localmente
-
-```bash
+```powershell
 npm install
+npm run install:all
 npm run dev
 ```
 
-## Objetivo do projeto
+- Frontend: `http://localhost:3000`
+- API: `http://localhost:4000`
 
-O DoseFácil é um **projeto de portfólio e laboratório de desenvolvimento**, utilizado para aplicar conceitos de desenvolvimento frontend, arquitetura de componentes, regras de negócio, responsividade, acessibilidade e qualidade de código em uma aplicação completa.
+## Operações da API
 
+- Medicamentos: `GET|POST|PUT|DELETE /api/medications/:id`
+- Tratamentos: `GET|POST|PUT|DELETE /api/treatments/:id`
+- Histórico: `GET|POST|PUT|DELETE /api/history/:id`
+- Medidas de saúde: `GET|POST|PUT|DELETE /api/health-measures/:id`
+- Contatos: `GET|POST|PUT|DELETE /api/emergency-contacts/:id`
+- Doses: `GET|PUT /api/doses/:date`
+- Estado completo: `PUT /api/state`

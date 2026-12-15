@@ -1,4 +1,4 @@
-import { HeartPulse, Home, Pill, CircleHelp, Phone } from 'lucide-react';
+import { HeartPulse, Home, Pill, CircleHelp, Phone, UserRound, LogOut } from 'lucide-react';
 
 const NAV_ITEMS = [
   { id: 'inicio', label: 'Início', icon: Home },
@@ -100,7 +100,7 @@ function EmergencyButton({ onEmergency, active = false, expanded = false }) {
   );
 }
 
-export default function Navbar({ activeTab, setActiveTab, onEmergency }) {
+export default function Navbar({ activeTab, setActiveTab, onEmergency, accountUser, onAccount, onLogout }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-slate-200 bg-white lg:flex">
@@ -128,6 +128,36 @@ export default function Navbar({ activeTab, setActiveTab, onEmergency }) {
             active={activeTab === 'emergencia'}
             expanded
           />
+          {accountUser ? (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-black text-white">
+                  {String(accountUser.name || 'U').trim().charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-black text-slate-900">{accountUser.name}</p>
+                  <p className="truncate text-xs font-semibold text-emerald-700">Conta conectada</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sair da conta
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAccount('login')}
+              className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-base font-bold text-slate-800 transition-colors hover:bg-slate-100"
+            >
+              <UserRound className="h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+              <span>Entrar ou criar conta</span>
+            </button>
+          )}
         </div>
       </aside>
 
@@ -139,6 +169,24 @@ export default function Navbar({ activeTab, setActiveTab, onEmergency }) {
               onEmergency={onEmergency}
               active={activeTab === 'emergencia'}
             />
+            <button
+              type="button"
+              onClick={accountUser ? onLogout : () => onAccount('login')}
+              aria-label={accountUser ? `Sair da conta de ${accountUser.name}` : 'Entrar ou criar conta'}
+              className="flex min-h-12 items-center gap-2 rounded-xl border-2 border-slate-200 px-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              {accountUser ? (
+                <>
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Sair</span>
+                </>
+              ) : (
+                <>
+                  <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Entrar</span>
+                </>
+              )}
+            </button>
           </div>
           <NavigationItems activeTab={activeTab} setActiveTab={setActiveTab} />
         </div>
