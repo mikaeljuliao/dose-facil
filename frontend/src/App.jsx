@@ -35,6 +35,7 @@ import {
   getLocalApiState,
   logoutAccount,
   saveApiState,
+  setApiAuthenticated,
 } from './utils/apiSync';
 
 export default function App() {
@@ -50,28 +51,6 @@ export default function App() {
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [accountModalMode, setAccountModalMode] = useState('login');
   const [showAccountBanner, setShowAccountBanner] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const checkAccount = async () => {
-      try {
-        const session = await fetchAccountSession();
-        if (!cancelled) setAccountUser(session.authenticated ? session.user : null);
-      } catch (error) {
-        console.error('Não foi possível consultar a conta:', error);
-      }
-
-      if (!cancelled && !localStorage.getItem('dosefacil_account_prompt_seen')) {
-        setShowAccountBanner(true);
-      }
-    };
-
-    checkAccount();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const dismissAccountPrompt = () => {
     localStorage.setItem('dosefacil_account_prompt_seen', 'true');
@@ -107,6 +86,7 @@ export default function App() {
   };
 
   const handleAccountSuccess = async (user, mode) => {
+    setApiAuthenticated(true);
     setAccountUser(user);
     const remote = await fetchApiState();
     const localState = getLocalApiState();
@@ -132,6 +112,7 @@ export default function App() {
   const handleLogout = async () => {
     try {
       await logoutAccount();
+      setApiAuthenticated(false);
       [
         'dosefacil_medications',
         'dosefacil_treatments',
@@ -156,30 +137,31 @@ export default function App() {
       setHistory(getStoredHistory());
 
       try {
+        const session = await fetchAccountSession();
+        if (cancelled) return;
+
+        if (!session.authenticated) {
+          setApiAuthenticated(false);
+          setAccountUser(null);
+          if (!localStorage.getItem('dosefacil_account_prompt_seen')) {
+            setShowAccountBanner(true);
+          }
+          return;
+        }
+
+        setApiAuthenticated(true);
+        setAccountUser(session.user);
+
         const remote = await fetchApiState();
         if (cancelled) return;
 
-        const hasRemoteData = [
-          remote.medications,
-          remote.treatments,
-          remote.history,
-          remote.healthMeasurements,
-          remote.emergencyContacts,
-          Object.values(remote.doses || {}).flat(),
-        ].some((items) => Array.isArray(items) && items.length > 0);
-
-        if (hasRemoteData) {
-          localStorage.setItem('dosefacil_medications', JSON.stringify(remote.medications || []));
-          localStorage.setItem('dosefacil_treatments', JSON.stringify(remote.treatments || []));
-          localStorage.setItem('dosefacil_history', JSON.stringify(remote.history || []));
-          localStorage.setItem('dosefacil_health_diary', JSON.stringify(remote.healthMeasurements || []));
-          localStorage.setItem('dosefacil_emergency_contacts', JSON.stringify(remote.emergencyContacts || []));
-          localStorage.setItem('dosefacil_doses', JSON.stringify(remote.doses || {}));
-          setMedications(remote.medications || []);
-          setTreatments(remote.treatments || []);
-          setHistory(remote.history || []);
+        if (hasAnyStateData(remote)) {
+          applyRemoteState(remote);
         } else {
-          await saveApiState(getLocalApiState());
+          const localState = getLocalApiState();
+          if (hasAnyStateData(localState)) {
+            await saveApiState(localState);
+          }
         }
       } catch (error) {
         console.error('Não foi possível sincronizar com a API:', error);
@@ -228,7 +210,7 @@ export default function App() {
   }, [selectedDate, treatments]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !accountUser) return;
 
     const timeoutId = window.setTimeout(() => {
       saveApiState(getLocalApiState()).catch((error) => {
@@ -237,7 +219,7 @@ export default function App() {
     }, 250);
 
     return () => window.clearTimeout(timeoutId);
-  }, [medications, treatments, history, doses, isLoading]);
+  }, [medications, treatments, history, doses, isLoading, accountUser]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
