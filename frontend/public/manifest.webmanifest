@@ -1,0 +1,20 @@
+{
+  "name": "DoseFácil — Cuidado sem complicação",
+  "short_name": "DoseFácil",
+  "description": "Organização e lembretes de medicamentos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f7f1",
+  "theme_color": "#3e6e3d",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
