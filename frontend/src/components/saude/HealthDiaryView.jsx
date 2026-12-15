@@ -13,7 +13,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { getLocalDateString } from '../../utils/reminderEngine';
-import { saveApiState } from '../../utils/apiSync';
+import { isApiAuthenticated, saveApiState } from '../../utils/apiSync';
 
 const STORAGE_KEY = 'dosefacil_health_diary';
 
@@ -71,6 +71,7 @@ function getStored() {
 
 function saveStored(entries) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  if (!isApiAuthenticated()) return;
   saveApiState({
     healthMeasurements: entries,
   }).catch((error) => {
