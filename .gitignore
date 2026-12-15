@@ -28,3 +28,7 @@ backend/prisma/generated
 
 # Next.js
 .next
+
+# Cypress
+frontend/cypress/screenshots/
+frontend/cypress/videos/

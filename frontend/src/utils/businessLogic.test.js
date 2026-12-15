@@ -337,27 +337,28 @@ describe('businessLogic tests', () => {
   });
 
   describe('sanitizeStoredData', () => {
-    it('removes stale mock medication names and empty reminder data', () => {
+    it('removes invalid entries without names and preserves valid user data', () => {
       const payload = {
         medications: [
           { id: 'm-1', nome: 'Paracetamol' },
-          { id: 'm-2', nome: 'Remédio do usuário' },
+          { id: 'm-2', nome: '   ' },
+          null,
         ],
         treatments: [
           { id: 't-1', nome: 'Lembrete: Losartana' },
-          { id: 't-2', nome: 'Rotina do usuário' },
+          { id: 't-2', nome: '' },
         ],
-        history: [{ id: 'h-1', medicationNome: 'Dipirona' }],
+        history: [
+          { id: 'h-1', medicationNome: 'Dipirona' },
+          { id: 'h-2', medicationNome: '  ' },
+        ],
       };
 
       const cleaned = sanitizeStoredData(payload);
 
-      expect(cleaned.medications).toEqual([
-        { id: 'm-1', nome: 'Paracetamol' },
-        { id: 'm-2', nome: 'Remédio do usuário' },
-      ]);
-      expect(cleaned.treatments).toEqual([{ id: 't-2', nome: 'Rotina do usuário' }]);
-      expect(cleaned.history).toEqual([]);
+      expect(cleaned.medications).toEqual([{ id: 'm-1', nome: 'Paracetamol' }]);
+      expect(cleaned.treatments).toEqual([{ id: 't-1', nome: 'Lembrete: Losartana' }]);
+      expect(cleaned.history).toEqual([{ id: 'h-1', medicationNome: 'Dipirona' }]);
     });
   });
 });
