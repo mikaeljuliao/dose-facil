@@ -45,6 +45,7 @@ export default function App() {
     setHistory(getStoredHistory());
     setIsLoading(false);
   }, []);
+
   const futureDoses = useMemo(() => {
     const result = [];
     const baseDate = new Date(selectedDate + 'T12:00:00');
