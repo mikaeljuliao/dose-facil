@@ -8,10 +8,49 @@ export function isApiAuthenticated() {
   return authenticatedSession;
 }
 
+const SERVICE_UNAVAILABLE_MESSAGE =
+  'Serviço temporariamente indisponível. Você pode continuar usando o aplicativo sem conta e tentar novamente mais tarde.';
+const NETWORK_ERROR_MESSAGE =
+  'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+
+async function requestJson(url, options = {}, fallbackMessage = 'Ocorreu um erro inesperado. Tente novamente.') {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error(NETWORK_ERROR_MESSAGE);
+  }
+
+  const rawText = await response.text();
+  let data = null;
+
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!response.ok) {
+    if (data?.message) {
+      throw new Error(data.message);
+    }
+    if (response.status >= 500 || response.status === 404 || !data) {
+      throw new Error(SERVICE_UNAVAILABLE_MESSAGE);
+    }
+    throw new Error(fallbackMessage);
+  }
+
+  if (!data) {
+    throw new Error(SERVICE_UNAVAILABLE_MESSAGE);
+  }
+
+  return data;
+}
+
 export async function fetchApiState() {
-  const response = await fetch('/api/state', { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Erro ao carregar dados da API: ${response.status}`);
-  return response.json();
+  return requestJson('/api/state', { cache: 'no-store' }, 'Não foi possível carregar seus dados salvos.');
 }
 
 export function getLocalApiState() {
@@ -35,45 +74,45 @@ export function getLocalApiState() {
 }
 
 export async function saveApiState(state) {
-  const response = await fetch('/api/state', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(state),
-  });
-  if (!response.ok) throw new Error(`Erro ao salvar dados na API: ${response.status}`);
-  return response.json();
+  return requestJson(
+    '/api/state',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state),
+    },
+    'Não foi possível salvar seus dados na conta.'
+  );
 }
 
 export async function fetchAccountSession() {
-  const response = await fetch('/api/auth/session', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Não foi possível consultar a conta.');
-  return response.json();
+  return requestJson('/api/auth/session', { cache: 'no-store' }, 'Não foi possível consultar a conta.');
 }
 
 export async function registerAccount({ name, email, password }) {
-  const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password }),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Não foi possível criar a conta.');
-  return result;
+  return requestJson(
+    '/api/auth/register',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password }),
+    },
+    'Não foi possível criar a conta.'
+  );
 }
 
 export async function loginAccount({ email, password }) {
-  const response = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Não foi possível entrar.');
-  return result;
+  return requestJson(
+    '/api/auth/login',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    },
+    'Não foi possível entrar na conta.'
+  );
 }
 
 export async function logoutAccount() {
-  const response = await fetch('/api/auth/logout', { method: 'POST' });
-  if (!response.ok) throw new Error('Não foi possível sair.');
-  return response.json();
+  return requestJson('/api/auth/logout', { method: 'POST' }, 'Não foi possível sair da conta.');
 }
