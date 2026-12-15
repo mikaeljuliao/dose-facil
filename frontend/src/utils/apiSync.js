@@ -1,3 +1,13 @@
+let authenticatedSession = false;
+
+export function setApiAuthenticated(value) {
+  authenticatedSession = Boolean(value);
+}
+
+export function isApiAuthenticated() {
+  return authenticatedSession;
+}
+
 export async function fetchApiState() {
   const response = await fetch('/api/state', { cache: 'no-store' });
   if (!response.ok) throw new Error(`Erro ao carregar dados da API: ${response.status}`);
