@@ -65,15 +65,6 @@ app.post('/api/auth/register', async (request, response) => {
     },
   });
 
-  await prisma.$transaction([
-    prisma.medication.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-    prisma.treatment.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-    prisma.dose.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-    prisma.historyEntry.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-    prisma.healthMeasurement.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-    prisma.emergencyContact.updateMany({ where: { ownerId: null }, data: { ownerId: user.id } }),
-  ]);
-
   const token = await createSessionToken(user.id);
   response.setHeader('Set-Cookie', sessionCookie(token));
   return response.status(201).json({ authenticated: true, user: { id: user.id, name: user.name, email: user.email } });
@@ -119,13 +110,23 @@ function withoutId(body) {
   return result;
 }
 
+async function requireSessionOwner(request, response) {
+  const ownerId = await getSessionOwner(request);
+  if (!ownerId) {
+    response.status(401).json({ message: 'Autenticação necessária.' });
+    return null;
+  }
+  return ownerId;
+}
+
 function collectionRoutes(config) {
   const { route, model, nameField = 'name' } = config;
 
   app.get(`/api/${route}`, async (request, response) => {
-    const ownerId = await getSessionOwner(request);
+    const ownerId = await requireSessionOwner(request, response);
+    if (!ownerId) return;
     const records = await model.findMany({
-      where: { ownerId: ownerId || null },
+      where: { ownerId },
       orderBy: { createdAt: 'desc' },
     });
     response.json(records.map((record) => ({
@@ -135,7 +136,8 @@ function collectionRoutes(config) {
   });
 
   app.post(`/api/${route}`, async (request, response) => {
-    const ownerId = await getSessionOwner(request);
+    const ownerId = await requireSessionOwner(request, response);
+    if (!ownerId) return;
     const id = request.body?.id || `${route}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const details = withoutId(request.body);
     const record = await model.create({
@@ -156,9 +158,10 @@ function collectionRoutes(config) {
   });
 
   app.put(`/api/${route}/:id`, async (request, response) => {
-    const ownerId = await getSessionOwner(request);
+    const ownerId = await requireSessionOwner(request, response);
+    if (!ownerId) return;
     const existing = await model.findFirst({
-      where: { id: request.params.id, ownerId: ownerId || null },
+      where: { id: request.params.id, ownerId },
     });
     if (!existing) return response.status(404).json({ message: 'Registro não encontrado.' });
     const details = withoutId(request.body);
@@ -181,9 +184,10 @@ function collectionRoutes(config) {
   });
 
   app.delete(`/api/${route}/:id`, async (request, response) => {
-    const ownerId = await getSessionOwner(request);
+    const ownerId = await requireSessionOwner(request, response);
+    if (!ownerId) return;
     const result = await model.deleteMany({
-      where: { id: request.params.id, ownerId: ownerId || null },
+      where: { id: request.params.id, ownerId },
     });
     if (result.count === 0) return response.status(404).json({ message: 'Registro não encontrado.' });
     return response.status(204).send();
@@ -196,16 +200,18 @@ collectionRoutes({ route: 'history', model: prisma.historyEntry, nameField: null
 collectionRoutes({ route: 'emergency-contacts', model: prisma.emergencyContact, nameField: 'name' });
 
 app.get('/api/health-measures', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const records = await prisma.healthMeasurement.findMany({
-    where: { ownerId: ownerId || null },
+    where: { ownerId },
     orderBy: { measuredAt: 'desc' },
   });
   response.json(records.map((record) => ({ id: record.id, ...(record.details || {}) })));
 });
 
 app.post('/api/health-measures', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const details = withoutId(request.body);
   const id = request.body?.id || `health-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const record = await prisma.healthMeasurement.create({
@@ -221,9 +227,10 @@ app.post('/api/health-measures', async (request, response) => {
 });
 
 app.put('/api/health-measures/:id', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const existing = await prisma.healthMeasurement.findFirst({
-    where: { id: request.params.id, ownerId: ownerId || null },
+    where: { id: request.params.id, ownerId },
   });
   if (!existing) return response.status(404).json({ message: 'Registro não encontrado.' });
   const details = { ...(existing.details || {}), ...withoutId(request.body) };
@@ -239,29 +246,32 @@ app.put('/api/health-measures/:id', async (request, response) => {
 });
 
 app.delete('/api/health-measures/:id', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const result = await prisma.healthMeasurement.deleteMany({
-    where: { id: request.params.id, ownerId: ownerId || null },
+    where: { id: request.params.id, ownerId },
   });
   if (result.count === 0) return response.status(404).json({ message: 'Registro não encontrado.' });
   return response.status(204).send();
 });
 
 app.get('/api/doses/:date', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const doses = await prisma.dose.findMany({
-    where: { localDate: request.params.date, ownerId: ownerId || null },
+    where: { localDate: request.params.date, ownerId },
     orderBy: { createdAt: 'asc' },
   });
   response.json(doses.map((dose) => ({ id: dose.id, status: dose.status, ...(dose.details || {}) })));
 });
 
 app.put('/api/doses/:date', async (request, response) => {
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   if (!Array.isArray(request.body)) {
     return response.status(400).json({ message: 'Informe uma lista de doses.' });
   }
-  const ownerId = await getSessionOwner(request);
-  await prisma.dose.deleteMany({ where: { localDate: request.params.date, ownerId: ownerId || null } });
+  await prisma.dose.deleteMany({ where: { localDate: request.params.date, ownerId } });
   await prisma.dose.createMany({
     data: request.body.map((dose) => ({
       id: String(dose.id),
@@ -275,12 +285,13 @@ app.put('/api/doses/:date', async (request, response) => {
 });
 
 app.put('/api/state', async (request, response) => {
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
   const state = request.body || {};
-  const ownerId = await getSessionOwner(request);
 
   await prisma.$transaction(async (tx) => {
     if (Array.isArray(state.medications)) {
-      await tx.medication.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.medication.deleteMany({ where: { ownerId } });
       await tx.medication.createMany({
         data: state.medications.map((item) => ({
           id: String(item.id),
@@ -292,7 +303,7 @@ app.put('/api/state', async (request, response) => {
     }
 
     if (Array.isArray(state.treatments)) {
-      await tx.treatment.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.treatment.deleteMany({ where: { ownerId } });
       await tx.treatment.createMany({
         data: state.treatments.map((item) => ({
           id: String(item.id),
@@ -304,7 +315,7 @@ app.put('/api/state', async (request, response) => {
     }
 
     if (Array.isArray(state.history)) {
-      await tx.historyEntry.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.historyEntry.deleteMany({ where: { ownerId } });
       await tx.historyEntry.createMany({
         data: state.history.map((item) => ({
           id: String(item.id),
@@ -315,7 +326,7 @@ app.put('/api/state', async (request, response) => {
     }
 
     if (Array.isArray(state.healthMeasurements)) {
-      await tx.healthMeasurement.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.healthMeasurement.deleteMany({ where: { ownerId } });
       await tx.healthMeasurement.createMany({
         data: state.healthMeasurements.map((item) => ({
           id: String(item.id),
@@ -328,7 +339,7 @@ app.put('/api/state', async (request, response) => {
     }
 
     if (Array.isArray(state.emergencyContacts)) {
-      await tx.emergencyContact.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.emergencyContact.deleteMany({ where: { ownerId } });
       await tx.emergencyContact.createMany({
         data: state.emergencyContacts.map((item) => ({
           id: String(item.id),
@@ -342,7 +353,7 @@ app.put('/api/state', async (request, response) => {
     }
 
     if (state.doses && typeof state.doses === 'object') {
-      await tx.dose.deleteMany({ where: { ownerId: ownerId || null } });
+      await tx.dose.deleteMany({ where: { ownerId } });
       const doseRows = [];
       for (const [date, doses] of Object.entries(state.doses)) {
         if (!Array.isArray(doses)) continue;
@@ -364,8 +375,9 @@ app.put('/api/state', async (request, response) => {
 });
 
 app.get('/api/state', async (request, response) => {
-  const ownerId = await getSessionOwner(request);
-  const ownerFilter = { ownerId: ownerId || null };
+  const ownerId = await requireSessionOwner(request, response);
+  if (!ownerId) return;
+  const ownerFilter = { ownerId };
   const [medications, treatments, history, healthMeasurements, emergencyContacts, doses] =
     await Promise.all([
       prisma.medication.findMany({ where: ownerFilter, orderBy: { createdAt: 'desc' } }),
