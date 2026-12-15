@@ -407,114 +407,127 @@ export default function ProximaMedicacaoCard({
     ? 'bg-[#ed0011]'
     : 'bg-[#185df5]';
 
+  const buttonAccentColor = selectedDose.isDue
+    ? 'text-[#c4000e]'
+    : 'text-[#185df5]';
+
   return (
     <section className="space-y-4">
-      <div className={`overflow-hidden rounded-3xl text-white shadow-lg ${reminderColor}`}>
-        <div className="p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-4">
+      <div className={`overflow-hidden rounded-2xl sm:rounded-3xl text-white shadow-lg ${reminderColor}`}>
+        <div className="p-4 sm:p-6">
+          {/* Cabeçalho do card */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
             <div className="min-w-0">
-              <p className="text-sm font-extrabold uppercase tracking-wider text-white/75">
-                {selectedDose.isDue ? 'Está na hora' : 'Próximo remédio'}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-2xl font-black">
-                  Alarme às {formatClockTime(selectedDose.target)}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-lg bg-white/15 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-white">
+                  {selectedDose.isDue ? 'Está na hora' : 'Próximo remédio'}
                 </span>
-                <span className="text-sm font-bold text-white/75">
+                <span className="text-xs sm:text-sm font-bold text-white/85">
                   {calendarLabel}
                 </span>
               </div>
+              <p className="mt-1.5 text-lg sm:text-xl font-black text-white">
+                Alarme às {formatClockTime(selectedDose.target)}
+              </p>
             </div>
 
             <button
               type="button"
               onClick={handleListen}
-              className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-extrabold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
+              className="flex min-h-10 sm:min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white/15 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white"
               aria-label={`Ouvir informações do lembrete de ${selectedDose.medicationNome}`}
             >
-              <Volume2 className="h-5 w-5" aria-hidden="true" />
+              <Volume2 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               <span>Ouvir</span>
             </button>
           </div>
 
-          <div className="mt-7">
-            <h2
-              id="featured-dose-heading"
-              className="break-words text-3xl font-black leading-tight sm:text-4xl"
-            >
-              {selectedDose.medicationNome}
-            </h2>
-            <p className="mt-2 text-lg font-bold text-white/85">
-              {selectedDose.dosagem}
-              {selectedDose.concentracao ? ' · ' + selectedDose.concentracao : ''}
-            </p>
-            {selectedDose.orientacaoAlimentacao &&
-              selectedDose.orientacaoAlimentacao !== 'sem_orientacao' && (
-                <p className="mt-2 text-sm font-bold text-white/75">
-                  Orientação cadastrada: {
-                    {
-                      jejum: 'em jejum',
-                      antes: 'antes da refeição',
-                      durante: 'durante a refeição',
-                      depois: 'depois da refeição',
-                    }[selectedDose.orientacaoAlimentacao] || selectedDose.orientacaoAlimentacao
-                  }
+          {/* Corpo principal: detalhes à esquerda, cronômetro à direita */}
+          <div className="mt-4 grid gap-4 lg:mt-5 lg:grid-cols-12 lg:items-stretch lg:gap-5">
+            <div className="flex min-w-0 flex-col justify-between gap-3 lg:col-span-7">
+              <div>
+                <h2
+                  id="featured-dose-heading"
+                  className="break-words text-2xl font-black leading-tight sm:text-3xl"
+                >
+                  {selectedDose.medicationNome}
+                </h2>
+                <p className="mt-1 text-base font-bold text-white/90 sm:text-lg">
+                  {selectedDose.dosagem}
+                  {selectedDose.concentracao ? ' · ' + selectedDose.concentracao : ''}
                 </p>
-              )}
-          </div>
+                {selectedDose.orientacaoAlimentacao &&
+                  selectedDose.orientacaoAlimentacao !== 'sem_orientacao' && (
+                    <p className="mt-1.5 text-xs sm:text-sm font-bold text-white/85">
+                      Orientação cadastrada: {
+                        {
+                          jejum: 'em jejum',
+                          antes: 'antes da refeição',
+                          durante: 'durante a refeição',
+                          depois: 'depois da refeição',
+                        }[selectedDose.orientacaoAlimentacao] || selectedDose.orientacaoAlimentacao
+                      }
+                    </p>
+                  )}
+              </div>
 
-          <div className="mt-6 rounded-2xl bg-white/10 px-5 py-4">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-white/75">
-              {selectedDose.isDue ? 'Agora' : 'Tempo restante'}
-            </p>
-            <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">
-              {selectedDose.isDue
-                ? '00:00:00'
-                : formatCountdown(selectedDose.remainingMs)}
-            </p>
-            <p className="mt-2 text-sm font-bold text-white/85">
-              {selectedDose.isDue
-                ? `Horário do alarme: ${formatClockTime(selectedDose.target)}.`
-                : `${formatRemainingForUser(selectedDose.remainingMs)} · ${targetDescription}`}
-            </p>
-          </div>
+              <div className="space-y-2">
+                {selectedDose.snoozedUntil && !selectedDose.isDue && (
+                  <div className="rounded-xl bg-white/10 px-3.5 py-2">
+                    <p className="text-xs sm:text-sm font-bold text-white/95">
+                      Lembrete adiado para {formatClockTime(new Date(selectedDose.snoozedUntil))}.
+                    </p>
+                  </div>
+                )}
 
-          {selectedDose.snoozedUntil && !selectedDose.isDue && (
-            <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-sm font-bold text-white/90">
-                Lembrete adiado para {formatClockTime(new Date(selectedDose.snoozedUntil))}.
+                <div className="rounded-xl bg-white/10 px-3.5 py-2">
+                  <p className="text-xs sm:text-sm font-bold text-white">
+                    {selectedDose.isDue
+                      ? alarmActive
+                        ? 'O lembrete está ativo.'
+                        : 'O som está silenciado. O lembrete continua pendente.'
+                      : `O próximo alarme será às ${formatClockTime(selectedDose.target)}.`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-center rounded-2xl bg-black/15 px-4 py-4 sm:px-5 lg:col-span-5">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-white/80">
+                {selectedDose.isDue ? 'Agora' : 'Tempo restante'}
+              </p>
+              <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">
+                {selectedDose.isDue
+                  ? '00:00:00'
+                  : formatCountdown(selectedDose.remainingMs)}
+              </p>
+              <p className="mt-2 text-xs sm:text-sm font-bold text-white/90">
+                {selectedDose.isDue
+                  ? `Horário do alarme: ${formatClockTime(selectedDose.target)}.`
+                  : `${formatRemainingForUser(selectedDose.remainingMs)} · ${targetDescription}`}
               </p>
             </div>
-          )}
-
-          <div className="mt-4 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
-            <p className="text-sm font-bold text-white">
-              {selectedDose.isDue
-                ? alarmActive
-                  ? 'O lembrete está ativo.'
-                  : 'O som está silenciado. O lembrete continua pendente.'
-                : `O próximo alarme será às ${formatClockTime(selectedDose.target)}.`}
-            </p>
           </div>
 
+          {/* Navegação entre doses pendentes hoje */}
           {todayPendingDoses.length > 1 && (
-            <div className="mt-5 rounded-2xl border border-white/20 bg-white/10 p-3">
-              <div className="flex items-center justify-between gap-3">
+            <div className="mt-4 flex flex-col gap-2.5 rounded-2xl bg-black/15 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center justify-between gap-3 sm:justify-start">
                 <button
                   type="button"
                   onClick={handlePreviousDose}
                   disabled={!hasPreviousDose}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="flex min-h-10 min-w-10 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white"
                   aria-label="Ver dose pendente anterior"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
 
-                <div className="min-w-0 text-center">
-                  <p className="text-xs font-black uppercase tracking-wider text-white/90">
+                <div className="min-w-0 text-center sm:text-left">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-white/80">
                     Doses pendentes hoje
                   </p>
-                  <p className="mt-0.5 text-sm font-black text-white">
+                  <p className="text-xs sm:text-sm font-black text-white">
                     {selectedDoseIndex + 1} de {todayPendingDoses.length}
                   </p>
                 </div>
@@ -523,63 +536,66 @@ export default function ProximaMedicacaoCard({
                   type="button"
                   onClick={handleNextDose}
                   disabled={!hasNextDose}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white text-[#185df5] shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white"
+                  className={`flex min-h-10 min-w-10 items-center justify-center rounded-xl bg-white shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white ${buttonAccentColor}`}
                   aria-label="Ver próxima dose pendente"
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="mt-3 flex items-center justify-center gap-2">
-                {todayPendingDoses.map((dose, index) => (
-                  <span
-                    key={dose.id}
-                    className={
-                      'h-1.5 rounded-full transition-all ' +
-                      (index === selectedDoseIndex ? 'w-7 bg-white' : 'w-2 bg-white/35')
-                    }
-                    aria-hidden="true"
-                  />
-                ))}
-              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+                <div className="flex items-center gap-1.5">
+                  {todayPendingDoses.map((dose, index) => (
+                    <span
+                      key={dose.id}
+                      className={
+                        'h-1.5 rounded-full transition-all ' +
+                        (index === selectedDoseIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/35')
+                      }
+                      aria-hidden="true"
+                    />
+                  ))}
+                </div>
 
-              {!isShowingNearestDose && (
-                <button
-                  type="button"
-                  onClick={handleReturnToNearestDose}
-                  className="mt-3 flex min-h-10 w-full items-center justify-center rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
-                >
-                  Voltar para a próxima dose
-                </button>
-              )}
+                {!isShowingNearestDose && (
+                  <button
+                    type="button"
+                    onClick={handleReturnToNearestDose}
+                    className="min-h-9 rounded-xl border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-black text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white"
+                  >
+                    Voltar para a próxima dose
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
-          <div className="mt-6 grid gap-3">
+          {/* Ações principais */}
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-3">
             <button
               type="button"
               onClick={handleTake}
-              className="flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-xl font-black text-[#185df5] shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50"
+              className={`flex min-h-13 sm:min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-base sm:text-lg font-black shadow-md transition active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-white/50 ${buttonAccentColor}`}
             >
-              <Check className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
+              <Check className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={3} aria-hidden="true" />
               JÁ TOMEI
             </button>
 
             <button
               type="button"
               onClick={handleSkip}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-white/35 bg-white/10 px-5 py-3 text-base font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-4 focus:ring-white"
+              className="flex min-h-12 sm:min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-white/35 bg-white/10 px-4 py-3 text-sm sm:text-base font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-4 focus:ring-white"
             >
-              <XCircle className="h-5 w-5" />
+              <XCircle className="h-5 w-5" aria-hidden="true" />
               NÃO TOMEI
             </button>
 
             {selectedDose.isDue && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={handleSnooze}
-                  className="min-h-12 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="min-h-11 sm:min-h-12 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-2.5 text-xs sm:text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                 >
                   Adiar 10 min
                 </button>
@@ -588,7 +604,7 @@ export default function ProximaMedicacaoCard({
                   <button
                     type="button"
                     onClick={handleEnableAlarm}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                    className="flex min-h-11 sm:min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-2.5 text-xs sm:text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                   >
                     <Volume2 className="h-4 w-4" aria-hidden="true" />
                     Ativar som
@@ -597,7 +613,7 @@ export default function ProximaMedicacaoCard({
                   <button
                     type="button"
                     onClick={handleMute}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+                    className="flex min-h-11 sm:min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 bg-white/10 px-3 py-2.5 text-xs sm:text-sm font-black text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                   >
                     <VolumeX className="h-4 w-4" aria-hidden="true" />
                     Silenciar
