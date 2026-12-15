@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bell, BellOff } from 'lucide-react';
 import Navbar from './components/common/Navbar';
 import BottomNav from './components/common/BottomNav';
 import Toast from './components/common/Toast';
@@ -28,6 +29,11 @@ import {
   removeMedicationEvent,
 } from './utils/storage';
 import { getLocalDateString } from './utils/reminderEngine';
+import {
+  getNotificationPermission,
+  registerServiceWorker,
+  requestNotificationPermission,
+} from './utils/notifications';
 import { generateDosesForDate, isSameMedication } from './utils/businessLogic';
 import {
   fetchAccountSession,
@@ -51,6 +57,22 @@ export default function App() {
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [accountModalMode, setAccountModalMode] = useState('login');
   const [showAccountBanner, setShowAccountBanner] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState('unsupported');
+
+  useEffect(() => {
+    registerServiceWorker();
+    setNotificationPermission(getNotificationPermission());
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    const result = await requestNotificationPermission();
+    setNotificationPermission(result);
+    if (result === 'granted') {
+      showToast('Alertas ativados! Você será notificado nos horários das doses.', 'success');
+    } else if (result === 'denied') {
+      showToast('As notificações estão bloqueadas nas configurações do navegador.', 'info');
+    }
+  };
 
   const dismissAccountPrompt = () => {
     localStorage.setItem('dosefacil_account_prompt_seen', 'true');
@@ -72,7 +94,7 @@ export default function App() {
     Object.values(state?.doses || {}).flat(),
   ].some((items) => Array.isArray(items) && items.length > 0);
 
-  const applyRemoteState = (remote) => {
+  const applyRemoteState = useCallback((remote) => {
     localStorage.setItem('dosefacil_medications', JSON.stringify(remote.medications || []));
     localStorage.setItem('dosefacil_treatments', JSON.stringify(remote.treatments || []));
     localStorage.setItem('dosefacil_history', JSON.stringify(remote.history || []));
@@ -83,7 +105,7 @@ export default function App() {
     setTreatments(remote.treatments || []);
     setHistory(remote.history || []);
     setDoses(getStoredDoses(selectedDate));
-  };
+  }, [selectedDate]);
 
   const handleAccountSuccess = async (user, mode) => {
     setApiAuthenticated(true);
@@ -174,7 +196,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyRemoteState]);
 
   const futureDoses = useMemo(() => {
     const result = [];
@@ -714,15 +736,31 @@ export default function App() {
           ) : (
             <div />
           )}
-          <button
-            type="button"
-            onClick={() => setIsLargeText((current) => !current)}
-            aria-pressed={isLargeText}
-            className="readability-toggle"
-          >
-            <span aria-hidden="true">A+</span>
-            {isLargeText ? 'Texto normal' : 'Aumentar texto'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {notificationPermission !== 'unsupported' && notificationPermission !== 'granted' && (
+              <button
+                type="button"
+                onClick={handleEnableNotifications}
+                className="inline-flex min-h-12 items-center gap-2 rounded-[0.85rem] border-2 border-custom bg-white px-3.5 py-2 text-sm font-extrabold text-primary-dark transition hover:bg-primary-light"
+              >
+                {notificationPermission === 'denied' ? (
+                  <BellOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                )}
+                {notificationPermission === 'denied' ? 'Alertas bloqueados' : 'Ativar alertas'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsLargeText((current) => !current)}
+              aria-pressed={isLargeText}
+              className="readability-toggle"
+            >
+              <span aria-hidden="true">A+</span>
+              {isLargeText ? 'Texto normal' : 'Aumentar texto'}
+            </button>
+          </div>
         </div>
         {showAccountBanner && !accountUser && (
           <section className="mx-auto mb-5 flex max-w-6xl flex-col gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Salvar dados em uma conta">
