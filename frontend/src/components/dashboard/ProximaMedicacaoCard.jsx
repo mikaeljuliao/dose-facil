@@ -20,6 +20,7 @@ import {
   sortReminderStates,
 } from '../../utils/reminderEngine';
 import { speakText, stopSpeaking } from '../../utils/speech';
+import { sendDoseNotification } from '../../utils/notifications';
 
 
 function createAlarmTone(audioContext) {
@@ -176,6 +177,7 @@ export default function ProximaMedicacaoCard({
 
     if (announcedAlarmRef.current !== activeDose.id) {
       speakText(buildReminderSpeech(activeDose, new Date()));
+      sendDoseNotification(activeDose);
       announcedAlarmRef.current = activeDose.id;
     }
 
